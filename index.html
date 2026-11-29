@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新つぶやき制御工学 自習用教材</title>
+<meta name="description" content="新つぶやき制御工学の自習用教材の一覧。動画と合わせて、図を動かして確かめます。">
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1f2328; --muted:#5d6570; --faint:#8a929b;
+  --line:#dedad0; --line2:#ebe8e0; --accent:#2c5d7c; --accent-soft:#e7eff4; --accent-ink:#1e4a66;
+  --note:#fbf7ec; --note-line:#e7dcbc; --ok:#2f7a4f; --ok-soft:#e6f2ea; --ng:#a8412f; --ng-soft:#f7e9e5;
+  --c-applied:#b8432f; --c-weight:#2f67a0; --c-normal:#6c4f9e; --c-fric:#a86d12; --c-tension:#23776a;
+  --c-acc:#3c7d2f; --c-vel:#5b6b7a; --ground:#8e8676; --body:#eceae4; --body2:#d9e4ec; --body3:#ecdcd6;
+  --serif:"Times New Roman","STIX Two Math","Cambria Math",serif;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+    --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+    --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+    --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+    --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+  --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+  --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+  --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+  --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.8; letter-spacing:.02em}
+a{color:var(--accent)}
+.wrap{max-width:780px; margin:0 auto; padding:44px 16px 56px}
+.kicker{font-size:13px; letter-spacing:.12em; color:var(--accent-ink); margin:0}
+h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
+.lead{color:var(--muted); margin:0 0 28px}
+.list{list-style:none; margin:0; padding:0; display:grid; gap:14px}
+.card{display:block; background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:16px 18px; color:inherit; text-decoration:none}
+.card:hover,.card:focus-visible{border-color:var(--accent)}
+.card .no{font-size:13px; color:var(--accent-ink); letter-spacing:.08em; margin:0}
+.card h2{font-size:20px; line-height:1.45; margin:0 0 6px; overflow-wrap:anywhere}
+.card p.goal{margin:0 0 8px; color:var(--muted); font-size:15px; line-height:1.75}
+.card .date{font-size:13px; color:var(--muted); margin:0 0 6px}
+.card.soon{opacity:.6; cursor:default}
+.card.soon:hover,.card.soon:focus-visible{border-color:var(--line); border-left-color:var(--accent)}
+.card .go{font-size:14px; color:var(--accent)}
+.foot{margin-top:28px; font-size:13px; color:var(--faint)}
+@media (max-width:480px){
+  .wrap{padding-top:28px}
+  h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">新つぶやき制御工学</p>
+  <h1>新つぶやき制御工学　自習用教材</h1>
+  <p class="lead">各回の動画と合わせて使う自習用の教材です。動画の内容を、図を動かしながら自分の手で確かめ、練習問題で理解を確かめます。</p>
+  <ul class="list">
+    <li>
+      <a class="card" href="lesson001/" data-release="2026-11-30T07:00:00+09:00">
+        <p class="no">第1回</p>
+        <h2>制御って何だろう？</h2>
+        <p class="date">動画と教材の公開　2026年11月30日（月）朝7時</p>
+        <p class="goal">遠心ガバナが回転の速さを一定に保つ仕組みを説明し、制御の目標 3 つ（定常偏差なし・速い・安定）を区別して、安定と不安定の違いを見分けられるようになります。</p>
+        <span class="go">教材を開く →</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="lesson002/" data-release="2026-12-03T07:00:00+09:00">
+        <p class="no">第2回</p>
+        <h2>フィードバックの考え方</h2>
+        <p class="date">動画と教材の公開　2026年12月3日（木）朝7時</p>
+        <p class="goal">フィードフォワードとフィードバックの違い、遅れのある所でフィードバックを強くしすぎると振動すること、2自由度制御がその 2 つの組み合わせであることを、図で確かめて説明できるようになります。</p>
+        <span class="go">教材を開く →</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="lesson003/" data-release="2026-12-07T07:00:00+09:00">
+        <p class="no">第3回</p>
+        <h2>現象を式で表す（モデル）</h2>
+        <p class="date">動画と教材の公開　2026年12月7日（月）朝7時</p>
+        <p class="goal">おもり・ダンパ・ばねの運動方程式と、コイル・抵抗・コンデンサの回路の式が、同じ形の微分方程式になることを図で確かめ、線形化と、古典制御・現代制御への分かれ道を説明できるようになります。</p>
+        <span class="go">教材を開く →</span>
+      </a>
+    </li>
+  </ul>
+</div>
+<script>
+(function(){
+  // Before the release time: unlink the card; restore it at the release time
+  // 公開前はカードのリンクを外し、公開時刻に戻す
+  var cards = document.querySelectorAll("a.card[data-release]");
+  Array.prototype.forEach.call(cards, function(a){
+    var t = Date.parse(a.getAttribute("data-release"));
+    var go = a.querySelector(".go");
+    var goText = go ? go.textContent : "";
+    var d = t - Date.now();
+    if (!(d > 0)) return;
+    a.setAttribute("data-href", a.getAttribute("href"));
+    a.removeAttribute("href");
+    a.setAttribute("aria-disabled", "true");
+    a.classList.add("soon");
+    if (go) go.textContent = "動画と同じ時刻に公開します";
+    if (d < 2147483647) setTimeout(function(){
+      a.setAttribute("href", a.getAttribute("data-href"));
+      a.removeAttribute("aria-disabled");
+      a.classList.remove("soon");
+      if (go) go.textContent = goText;
+    }, d + 1000);
+  });
+})();
+</script>
+</body>
+</html>

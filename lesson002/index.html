@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新つぶやき制御工学 第2回｜フィードバックの考え方</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1f2328; --muted:#5d6570; --faint:#8a929b;
+  --line:#dedad0; --line2:#ebe8e0; --accent:#2c5d7c; --accent-soft:#e7eff4; --accent-ink:#1e4a66;
+  --note:#fbf7ec; --note-line:#e7dcbc; --ok:#2f7a4f; --ok-soft:#e6f2ea; --ng:#a8412f; --ng-soft:#f7e9e5;
+  --c-applied:#b8432f; --c-weight:#2f67a0; --c-normal:#6c4f9e; --c-fric:#a86d12; --c-tension:#23776a;
+  --c-acc:#3c7d2f; --c-vel:#5b6b7a; --ground:#8e8676; --body:#eceae4; --body2:#d9e4ec; --body3:#ecdcd6;
+  --serif:"Times New Roman","STIX Two Math","Cambria Math",serif;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+    --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+    --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+    --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+    --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+  --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+  --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+  --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+  --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16.5px; line-height:1.85; letter-spacing:.02em}
+a{color:var(--accent)}
+/* ---- top bar ---- */
+.topbar{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px}
+.topbar .crumb{font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1}
+.topbar .crumb b{color:var(--ink); font-weight:600}
+.topbar .home{flex:none; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font-size:13px; text-decoration:none; white-space:nowrap}
+.topbar .home:hover{border-color:var(--muted)}
+.iconbtn{border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:8px; height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
+.iconbtn:hover{border-color:var(--accent)}
+.progress{position:absolute; left:0; bottom:-1px; height:2px; background:var(--accent); width:0}
+/* ---- layout ---- */
+.wrap{max-width:1180px; margin:0 auto; padding:0 16px; display:grid; grid-template-columns:230px minmax(0,1fr); gap:44px}
+nav.toc{position:sticky; top:64px; align-self:start; max-height:calc(100vh - 80px); overflow:auto; padding:28px 0 40px; font-size:13.5px; line-height:1.5}
+nav.toc .h{font-size:12px; letter-spacing:.08em; color:var(--faint); margin:0 0 10px}
+nav.toc ol{list-style:none; margin:0; padding:0; counter-reset:none}
+nav.toc li a{display:flex; gap:8px; padding:6px 10px; border-radius:6px; color:var(--muted); text-decoration:none; border-left:2px solid transparent}
+nav.toc li a .n{color:var(--faint); font-variant-numeric:tabular-nums; min-width:1.4em}
+nav.toc li a:hover{background:var(--line2); color:var(--ink)}
+nav.toc li a.on{color:var(--accent-ink); background:var(--accent-soft); border-left-color:var(--accent)}
+main{min-width:0; padding:8px 0 80px}
+.mobile-toc{display:none}
+@media (max-width: 900px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:0}
+  nav.toc{display:none}
+  .mobile-toc{display:block; margin:14px 0 0}
+  .mobile-toc select{width:100%; font:inherit; font-size:14px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink)}
+}
+/* ---- typography ---- */
+section.sec{max-width:760px; padding:40px 0 18px; border-bottom:1px solid var(--line2); scroll-margin-top:60px}
+section.sec:last-of-type{border-bottom:0}
+.sec-head{display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+.sec-no{font-family:var(--serif); font-size:15px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; min-width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; margin-top:4px; flex:none}
+h2{font-size:23px; line-height:1.45; margin:0; font-weight:700; letter-spacing:.03em; flex:1; min-width:12em}
+h3{font-size:17px; margin:30px 0 8px; font-weight:700}
+p{margin:12px 0}
+.meta{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 14px 42px}
+.chip{font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 10px; background:var(--paper)}
+.chip.adv{color:var(--c-fric); border-color:color-mix(in srgb, var(--c-fric) 45%, transparent)}
+.audio-btn{display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; color:var(--accent-ink); background:var(--accent-soft); border:1px solid transparent; border-radius:999px; padding:2px 12px 2px 9px; cursor:pointer}
+.audio-btn:hover{border-color:var(--accent)}
+.audio-btn svg{width:14px; height:14px}
+.audio-btn[hidden]{display:none}
+ul,ol{padding-left:1.4em} li{margin:4px 0}
+strong{font-weight:700}
+.law{background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:14px 18px; margin:16px 0}
+.law .t{font-size:13px; color:var(--accent-ink); font-weight:700; letter-spacing:.06em; margin-bottom:4px}
+.law q{quotes:"「" "」"; font-weight:600}
+.src{font-size:12.5px; color:var(--faint)}
+.note{background:var(--note); border:1px solid var(--note-line); border-radius:6px; padding:12px 16px; margin:16px 0; font-size:15px}
+.note b{color:var(--ink)}
+.problem{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.problem .t{font-weight:700; margin-right:.6em}
+.steps{counter-reset:st; list-style:none; padding:0; margin:14px 0}
+.steps>li{counter-increment:st; position:relative; padding:4px 0 4px 34px; margin:6px 0}
+.steps>li::before{content:counter(st); position:absolute; left:0; top:6px; width:22px; height:22px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:12.5px; display:flex; align-items:center; justify-content:center; font-weight:700}
+.circled{list-style:none; padding:0}
+.circled li{padding-left:1.9em; text-indent:-1.9em}
+table.tbl{border-collapse:collapse; width:100%; font-size:15px; margin:12px 0; background:var(--paper)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+.tbl th{font-size:13px; color:var(--muted); font-weight:600; background:var(--line2)}
+.tblwrap{overflow-x:auto}
+/* ---- math ---- */
+.m{font-family:var(--serif); font-style:italic; font-size:1.08em; letter-spacing:0}
+.mu{font-family:var(--serif); font-style:normal; font-size:1.08em; letter-spacing:0}
+.m sub,.mu sub{font-style:normal; font-size:.72em}
+.eq{font-family:var(--serif); font-size:1.14em; text-align:center; margin:14px 0; padding:4px 3.5em; position:relative; letter-spacing:0; overflow-x:auto}
+.eq i{font-style:italic}
+.eq .no{position:absolute; right:0; top:50%; transform:translateY(-50%); font-family:var(--sans); font-size:13px; color:var(--muted); font-style:normal}
+.eq.boxed span.bx{border:1.5px solid var(--accent); border-radius:4px; padding:3px 12px; display:inline-block}
+.frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 .15em; line-height:1.25}
+.frac>span:first-child{padding:0 .2em}
+.frac>span:last-child{border-top:1px solid currentColor; padding:0 .2em}
+.sqrt{position:relative; display:inline-block; border-top:1px solid currentColor; padding:.2em .12em 0; margin-left:.72em; line-height:1.25}
+.sqrt::before{content:""; position:absolute; right:100%; top:-1px; bottom:-.05em; width:.62em; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
+.jp{font-family:var(--sans); font-style:normal; font-size:.86em}
+/* ---- lab (interactive figure) ---- */
+.lab{background:var(--paper); border:1px solid var(--line); border-radius:10px; margin:22px 0; overflow:hidden}
+.lab-h{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--line2); font-size:13.5px}
+.lab-h b{font-weight:700; letter-spacing:.04em}
+.lab-h .hint{color:var(--faint); font-size:12.5px}
+.lab-body{padding:14px 16px 16px}
+.lab svg{display:block; width:100%; height:auto; overflow:visible}
+.lab svg text{font-family:var(--sans); fill:var(--ink); font-size:14px}
+.lab svg text.v{font-family:var(--serif); font-style:italic; font-size:16px}
+.lab svg text.small{font-size:12px; fill:var(--muted)}
+.row{display:flex; flex-wrap:wrap; gap:16px; align-items:stretch}
+.row>.grow{flex:1 1 300px; min-width:0}
+.controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 22px; margin-top:12px}
+.ctl label{display:flex; align-items:baseline; gap:.2em; font-size:13.5px; color:var(--muted)}
+.ctl label output{margin-left:auto}
+.ctl output{font-family:var(--serif); color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--accent); margin:4px 0 0}
+.btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.btn{font:inherit; font-size:13.5px; padding:6px 14px; border-radius:7px; border:1px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent); border-color:var(--accent); color:var(--paper)}
+.btn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink)}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:12px}
+.readout div{background:var(--line2); border-radius:7px; padding:6px 12px; font-size:13px; color:var(--muted)}
+.readout div span[id]{display:block; font-family:var(--serif); font-size:17px; color:var(--ink); font-variant-numeric:tabular-nums}
+.caption{font-size:14px; color:var(--muted); margin:12px 0 0}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted); margin-top:8px}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* SVG color classes */
+.s-applied{stroke:var(--c-applied); fill:var(--c-applied)} .t-applied{fill:var(--c-applied)!important}
+.s-weight{stroke:var(--c-weight); fill:var(--c-weight)} .t-weight{fill:var(--c-weight)!important}
+.s-normal{stroke:var(--c-normal); fill:var(--c-normal)} .t-normal{fill:var(--c-normal)!important}
+.s-fric{stroke:var(--c-fric); fill:var(--c-fric)} .t-fric{fill:var(--c-fric)!important}
+.s-tension{stroke:var(--c-tension); fill:var(--c-tension)} .t-tension{fill:var(--c-tension)!important}
+.s-acc{stroke:var(--c-acc); fill:var(--c-acc)} .t-acc{fill:var(--c-acc)!important}
+.s-vel{stroke:var(--c-vel); fill:var(--c-vel)} .t-vel{fill:var(--c-vel)!important}
+.ground{stroke:var(--ground); stroke-width:1.6}
+.hatch{stroke:var(--ground); stroke-width:1}
+.bodyfill{fill:var(--body); stroke:var(--ink); stroke-width:1.4}
+.body2{fill:var(--body2); stroke:var(--ink); stroke-width:1.4}
+.body3{fill:var(--body3); stroke:var(--ink); stroke-width:1.4}
+.thin{stroke:var(--muted); stroke-width:1; fill:none}
+.dim{stroke:var(--faint); stroke-width:1; fill:none}
+.gridl{stroke:var(--line2); stroke-width:1}
+.axis{stroke:var(--muted); stroke-width:1.2; fill:none}
+.rope{stroke:var(--ink); stroke-width:2; fill:none}
+.faded{opacity:.22; transition:opacity .35s}
+.dimmed{opacity:.18; transition:opacity .3s}
+.hl{transition:opacity .3s}
+/* ---- think / quiz ---- */
+details.think{border:1px solid var(--line); border-radius:8px; background:var(--paper); margin:18px 0; padding:0}
+details.think summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:15px}
+details.think summary::-webkit-details-marker{display:none}
+details.think summary::before{content:"考えてみよう"; font-size:12px; font-weight:700; color:var(--accent-ink); background:var(--accent-soft); border-radius:4px; padding:1px 8px; margin-right:10px; letter-spacing:.06em}
+details.think summary::after{content:"答えを見る"; float:right; font-size:12.5px; color:var(--faint); font-weight:400}
+details.think[open] summary::after{content:"閉じる"}
+details.think .ans{padding:0 16px 12px; border-top:1px dashed var(--line); font-size:15px}
+.q{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.q .qt{font-weight:600; margin:0 0 8px}
+.q .qt .qn{color:var(--accent); font-family:var(--serif); margin-right:.5em}
+.q label.opt{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border-radius:6px; border:1px solid transparent; cursor:pointer; font-size:15px}
+.q label.opt:hover{background:var(--line2)}
+.q label.opt input{margin-top:.45em; accent-color:var(--accent)}
+.q label.opt.correct{background:var(--ok-soft); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.q label.opt.wrong{background:var(--ng-soft); border-color:color-mix(in srgb, var(--ng) 40%, transparent)}
+.q .fb{display:none; font-size:14.5px; margin-top:8px; padding:8px 12px; border-radius:6px; background:var(--line2)}
+.q .fb.show{display:block}
+.q .fb b.ok{color:var(--ok)} .q .fb b.ng{color:var(--ng)}
+/* ---- course plan ---- */
+.flow{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:18px 0 14px}
+.fl{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--cc); border-radius:6px; padding:8px 10px; font-size:13px; line-height:1.45; display:flex; flex-direction:column; gap:2px; position:relative}
+.fl b{font-size:12px; color:var(--cc); letter-spacing:.04em}
+.fl span{font-weight:600}
+.fl small{color:var(--muted); font-size:11.5px}
+.plan{list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--paper)}
+.plan li{display:grid; grid-template-columns:2.6em 6.4em minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 12px 7px 0; margin:0; border-bottom:1px solid var(--line2); border-left:4px solid var(--cc, transparent); font-size:14.5px; line-height:1.5}
+.plan li:last-child{border-bottom:0}
+.plan .wk{text-align:right; font-family:var(--serif); color:var(--muted); font-variant-numeric:tabular-nums}
+.plan .dt{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.plan .dt.odd{color:var(--c-applied); font-weight:700}
+.plan .tx{font-size:12.5px; color:var(--muted); white-space:nowrap}
+.plan .tp em{font-style:normal; font-size:11.5px; color:var(--paper); background:var(--accent); border-radius:4px; padding:0 7px; margin-left:8px; vertical-align:1px}
+.plan li.now{background:var(--accent-soft)}
+.plan li.now .wk{color:var(--accent-ink); font-weight:700}
+.plan li.exam{--cc:var(--ng); background:var(--ng-soft)}
+.plan li.ret{--cc:var(--faint)}
+.c6{--cc:#2f67a0} .c7{--cc:#6c4f9e} .c8{--cc:#23776a} .c9{--cc:#a86d12} .c10{--cc:#b8432f}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .c6{--cc:#86b3e6} :root:not([data-theme="light"]) .c7{--cc:#b9a3e3} :root:not([data-theme="light"]) .c8{--cc:#6cc7b6} :root:not([data-theme="light"]) .c9{--cc:#e0ad55} :root:not([data-theme="light"]) .c10{--cc:#e98a74} }
+:root[data-theme="dark"] .c6{--cc:#86b3e6} :root[data-theme="dark"] .c7{--cc:#b9a3e3} :root[data-theme="dark"] .c8{--cc:#6cc7b6} :root[data-theme="dark"] .c9{--cc:#e0ad55} :root[data-theme="dark"] .c10{--cc:#e98a74}
+@media (max-width:600px){ .flow{grid-template-columns:1fr 1fr} .fl small{display:none} .plan li{font-size:13.5px; gap:2px 8px; grid-template-columns:2.2em minmax(0,1fr) auto} .plan .dt{grid-column:2; grid-row:1} .plan .tp{grid-column:2 / 4; grid-row:2} .plan .tx{grid-column:3; grid-row:1; text-align:right} .plan .wk{grid-row:1 / 3} }
+/* ---- hero ---- */
+.hero{max-width:760px; padding:44px 0 26px; border-bottom:1px solid var(--line2)}
+.kicker{font-size:13px; letter-spacing:.12em; color:var(--accent-ink); margin:0}
+h1{font-size:34px; line-height:1.35; margin:8px 0 6px; letter-spacing:.04em}
+.hero .sub{color:var(--muted); margin:0 0 20px}
+.goals{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:14px 20px}
+.goals h3{margin:2px 0 6px; font-size:14px; color:var(--accent-ink); letter-spacing:.06em}
+.goals ul{margin:0}
+.howto{font-size:14px; color:var(--muted); margin-top:14px}
+.kbd{font-family:var(--serif)}
+footer{max-width:760px; color:var(--faint); font-size:12.5px; padding:24px 0 40px}
+@media (max-width:600px){
+  body{font-size:16px}
+  h1{font-size:27px}
+  h2{font-size:20px}
+  .meta{margin-left:0}
+  .eq{padding:4px 0 4px 0; text-align:left}
+  .eq .no{position:static; transform:none; display:block; text-align:right}
+}
+/* ---- 新つぶやき制御工学：この教材で足した部分 ---- */
+.lab svg text{font-size:16px}
+.lab svg text.small{font-size:14px}
+.lab svg text.v{font-size:18px}
+.vid{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px; margin:0 0 18px}
+.vid video{display:block; width:100%; max-height:440px; border-radius:6px; background:#111}
+.vid .cap{font-size:13px; color:var(--muted); margin:8px 4px 0}
+.ln{fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round}
+.ln-out{stroke:var(--c-weight)} .ln-tgt{stroke:var(--c-fric)} .ln-bad{stroke:var(--c-applied)} .ln-ok{stroke:var(--c-tension)}
+.ln-ghost{stroke:var(--faint); stroke-width:1.8; stroke-dasharray:5 4; fill:none}
+.fill-ok{fill:var(--c-tension); opacity:.10} .fill-bad{fill:var(--c-applied); opacity:.10}
+.st-ok{color:var(--ok)!important} .st-bad{color:var(--ng)!important} .st-mid{color:var(--c-fric)!important}
+.swatch{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+.btn.sm{padding:4px 10px; font-size:13px}
+.defbox{background:var(--accent-soft); border:2px solid var(--accent); border-radius:10px; padding:16px 22px; margin:18px 0; font-size:18px; font-weight:700; text-align:center; line-height:1.7}
+.tl{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0}
+.tl>div{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:6px; padding:8px 12px; font-size:14px; line-height:1.55}
+.tl b{display:block; font-family:var(--serif); font-size:20px; color:var(--accent-ink)}
+.tl small{color:var(--muted)}
+@media (max-width:600px){ .tl{grid-template-columns:1fr} }
+/* 練習問題 */
+.q .qin{font:inherit; font-size:17px; width:9em; padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); font-family:var(--serif)}
+.q .qin:focus{outline:2px solid var(--accent); border-color:var(--accent)}
+.q .numrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0}
+.q .judgerow{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px}
+.q .verdict{font-weight:700; font-size:15px}
+.q .verdict.ok{color:var(--ok)} .q .verdict.ng{color:var(--ng)} .q .verdict.warn{color:var(--c-fric); font-weight:400}
+.q details.sol{margin-top:10px; border:1px dashed var(--line); border-radius:7px}
+.q details.sol summary{cursor:pointer; padding:7px 14px; font-size:14px; color:var(--accent-ink); font-weight:600}
+.q details.sol .ans{padding:2px 16px 12px; font-size:15px; border-top:1px dashed var(--line)}
+.q.is-ok{border-color:color-mix(in srgb, var(--ok) 55%, transparent)}
+.q.is-ng{border-color:color-mix(in srgb, var(--ng) 55%, transparent)}
+.q svg.qfig{display:block; width:100%; max-width:480px; height:auto; margin:6px 0 10px; background:var(--bg); border-radius:6px}
+.q svg.qfig text{font-family:var(--sans); fill:var(--ink); font-size:13px}
+.score{font-size:16px; font-weight:700; margin:14px 0 4px}
+.stk{display:flex; gap:10px; flex-wrap:nowrap}
+@media (max-width:600px){ .stk{flex-direction:column} .stk svg{flex:none!important; width:100%} }
+.hint2{font-size:13px; color:var(--faint)}
+.lab svg text.small{font-size:14px}
+</style>
+<style>
+#gate{display:none}
+html.prerelease #gate{display:block; max-width:720px; margin:64px auto; padding:0 16px; text-align:center; color:var(--ink)}
+html.prerelease body > :not(.topbar):not(#gate):not(script){display:none !important}
+#gate .gno{font-size:14px; letter-spacing:.12em; color:var(--muted); margin:0 0 8px}
+#gate .gtitle{font-size:28px; font-weight:700; line-height:1.45; margin:0 0 24px; overflow-wrap:anywhere}
+#gate .gmsg{font-size:16px; line-height:1.8; margin:0 0 24px}
+#gate .gback{font-size:15px; margin:0}
+</style>
+<script>
+(function(){ var t = Date.parse("2026-12-03T07:00:00+09:00"); window.__releaseAt = t; if (Date.now() < t) document.documentElement.classList.add("prerelease"); })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="in">
+    <a class="home" href="../">← 教材の一覧</a>
+    <div class="crumb"><b>新つぶやき制御工学 第2回</b>　フィードバックの考え方</div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="表示の明るさを切り替え">明/暗</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+<div id="gate" role="status"><p class="gno">新つぶやき制御工学 第2回</p><p class="gtitle">フィードバックの考え方</p><p class="gmsg">この教材は、動画と同じ 2026年12月3日（木）朝7時に公開します。</p><p class="gback"><a href="../">← 教材の一覧へ</a></p></div>
+
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <p class="h">目次</p>
+  <ol id="tocList"></ol>
+</nav>
+
+<main>
+<div class="mobile-toc"><select id="tocSelect" aria-label="節へ移動"></select></div>
+
+<div class="hero" id="top">
+  <p class="kicker">新つぶやき制御工学　第2回　自習用教材</p>
+  <h1>フィードバックの考え方</h1>
+  <p class="sub">シャワーの温度合わせを例に、フィードフォワードとフィードバックの違い、遅れによる振動、2自由度制御を、自分の手で動かして確かめます</p>
+
+  <div class="vid">
+<style>
+.ytbox{position:relative; width:100%; max-width:782px; margin:0 auto; aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:var(--accent-soft); border:1px solid var(--line)}
+.ytbox iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+.ytbox .ytmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; margin:0; color:var(--ink); font-size:16px; line-height:1.8}
+</style>
+<div class="ytbox" id="ytBox">
+<p class="ytmsg">動画は 2026年12月3日（木）朝7時に YouTube で公開します。</p>
+</div>
+    <p class="cap" id="vidCap">先に動画を見てから読み進めてもかまいませんし、読みながら見直してもかまいません。</p>
+  </div>
+
+  <div class="goals">
+    <h3>この回の目標</h3>
+    <ul>
+      <li>フィードフォワードとフィードバックの違いを、「結果を測るか、測らないか」で説明できる</li>
+      <li>遅れのある所でフィードバックを強くしすぎると振動することを、図で確かめて説明できる</li>
+      <li>2自由度制御が、フィードフォワードとフィードバックをどう組み合わせたものかを言える</li>
+    </ul>
+  </div>
+  <p class="howto">進め方：各節を「読む → 図を動かす → <b>考えてみよう</b>で確かめる」の順に進め、最後の<b>練習問題</b>（7 問）を自分で解いてください。答えを入れて「判定」を押すと、正解・不正解が出ます。「解説を見る」でいつでも解説を開けます。正答と解説はこのページの中に入っています（成績には関係しません）。</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="sec" id="s01" data-title="この回の目標と、使うモデル">
+  <div class="sec-head"><span class="sec-no">1</span><h2>この回の目標と、使うモデル</h2></div>
+  <div class="meta"><span class="chip">動画 場面 0〜1</span></div>
+  <p>シャワーの温度を合わせるとき、熱すぎたり冷たすぎたり、行ったり来たりしたことはありませんか。この回では、その蛇口の回し方を題材にして、<b>制御の 2 つの基本形</b>（フィードフォワード、フィードバック）と、それが招く<b>振動</b>を調べます。</p>
+  <p>数値は、すべて次の温度のモデルから計算しています（動画のグラフと同じモデルです）。</p>
+  <div class="eq boxed"><span class="bx"><i>τ</i> <span class="frac"><span>d<i>y</i></span><span>d<i>t</i></span></span> = −(<i>y</i> − 10) + <i>K</i> <i>u</i>(<i>t</i> − <i>L</i>) + <i>d</i></span></div>
+  <ul>
+    <li><i class="m">y</i>：シャワーの温度 [℃]。冷たい水は 10 ℃、最初は 30 ℃、目標は 40 ℃。</li>
+    <li><i class="m">u</i>：蛇口の開き（0 〜 1）。1 のとき、お湯が最大。</li>
+    <li><i class="m">K</i>：湯の効き方 [℃]。<i class="m">u</i> を 1 にしたとき、冷たい水より何度高くなるか。操作する人は <i class="m">K</i> = 40 と思っているが、実際は 38.4。</li>
+    <li><i class="m">d</i>：外乱 [℃]。外から加わる温度の乱れ（冬に水が冷たくなる、台所でお湯を使われる）。</li>
+    <li><i class="m">τ</i> = 1.2 秒：温度が追いつくまでの時間の目安（一次遅れ。第1回の図 D と同じ）。</li>
+    <li><i class="m">L</i> = 0.6 秒：お湯が蛇口からシャワーに届くまでの遅れ（<b>むだ時間</b>）。蛇口を回しても、その結果が出るのは <i class="m">L</i> 秒あとです。</li>
+  </ul>
+  <p>十分に時間がたって落ち着いたとき（左辺が 0）は、次の式になります。この式を、練習問題でも使います。</p>
+  <div class="eq boxed"><span class="bx"><i>y</i> = 10 + <i>K</i> <i>u</i> + <i>d</i></span></div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="sec" id="s02" data-title="フィードフォワード">
+  <div class="sec-head"><span class="sec-no">2</span><h2>フィードフォワード ― 結果を測らずに、前もって決める</h2></div>
+  <div class="meta"><span class="chip">動画 場面 2</span></div>
+  <p>目標の温度になる蛇口の位置を、前もって決めておく。これが「<b>いつもの位置</b>」です。蛇口をそこまでひねって、あとは温度を測らない。このように、<b>結果を測らずに、前もって操作を決める</b>やり方を<b>フィードフォワード制御</b>といいます。</p>
+  <p>ブロック線図（信号の流れを箱と矢印で描いた図）は一直線です。目標から出発して、操作、シャワー、温度へと、戻る線がありません。</p>
+
+  <h3>図 A　いつもの位置で合わせると、どうなるか</h3>
+  <p>図では、いつもの位置に蛇口を固定してあります。温度は 30 ℃ から始まり、7 秒のときに外乱 <i class="m">d</i> が加わります。実際の <i class="m">K</i> と外乱 <i class="m">d</i> を動かして、温度のずれ方を見てください。</p>
+
+  <div class="lab" id="labFf">
+    <div class="lab-h"><b>実験　フィードフォワードだけ</b><span class="hint">K と d のスライダーを動かす</span></div>
+    <div class="lab-body">
+      <svg id="ffDiag" viewBox="0 0 680 130" role="img" aria-label="フィードフォワードのブロック線図（目標、操作を決める、シャワー、温度）"></svg>
+      <svg id="ffGraph" viewBox="0 0 680 300" role="img" aria-label="フィードフォワードだけのときの温度の時間変化"></svg>
+      <div class="controls">
+        <div class="ctl"><label>実際の <span class="m">K</span>（思っていた値は 40）<output id="ffKOut"></output></label><input id="ffK" type="range" min="30" max="50" step="0.2" value="38.4"></div>
+        <div class="ctl"><label>外乱 <span class="m">d</span>（7 秒から）<output id="ffDOut"></output></label><input id="ffD" type="range" min="-10" max="5" step="0.5" value="-6"></div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>落ち着いたあとの温度<span id="ffY"></span></div>
+        <div>目標とのずれ（目標 − 温度）<span id="ffE"></span></div>
+        <div>うち、仕組みのずれ分<span id="ffE1"></span></div>
+        <div>うち、外乱の分<span id="ffE2"></span></div>
+      </div>
+      <p class="caption" id="ffMsg"></p>
+    </div>
+  </div>
+
+  <p>外乱のないとき（<i class="m">d</i> = 0）で <i class="m">K</i> = 40 と思ったとおりなら、温度はぴったり目標に落ち着きます。ところが、<i class="m">K</i> がずれても、外乱があっても、フィードフォワードは結果を見ていないので、そのずれを直せません。</p>
+  <details class="think"><summary>実際の K が 45 だったら、温度は目標より高い？ 低い？</summary>
+    <div class="ans"><p>高くなります。いつもの位置は <i class="m">K</i> = 40 を前提に決めたので、実際の <i class="m">K</i> が大きいと、同じ蛇口の位置でも温度が高く出ます。図 A で <i class="m">d</i> = 0 にして <i class="m">K</i> を 45 にすると確かめられます。逆に <i class="m">d</i> が正（お湯が余分に加わる向き）でも、温度は目標より高くなります。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="sec" id="s03" data-title="ずれる原因">
+  <div class="sec-head"><span class="sec-no">3</span><h2>ずれる原因 ― 仕組みのずれと外乱</h2></div>
+  <div class="meta"><span class="chip">動画 場面 3</span></div>
+  <p>温度が目標からずれる原因は、2 つに分けて考えられます。</p>
+  <ol class="steps">
+    <li><b>思っていた仕組みとのずれ</b>（モデルの誤差）。「<i class="m">K</i> = 40」と思っていたが、実際は 38.4 だった、など。操作を決めるときに使った式が、現実と少し違う。</li>
+    <li><b>外乱</b>。外から加わる乱れ。操作する人が決められないし、前もって分かるとも限らない。</li>
+  </ol>
+  <p>落ち着いたときのずれは、2 つの原因の和になります。いつもの位置を <i class="m">u</i><sub>0</sub> = (40 − 10) / 40 とすると、</p>
+  <div class="eq">目標 − 温度 = <i>u</i><sub>0</sub>(40 − <i>K</i>) + (−<i>d</i>)</div>
+  <p>右辺の第 1 項が仕組みのずれ分、第 2 項が外乱の分です。図 A の読み取りの欄に、この 2 つを分けて出しています。</p>
+  <p>この「思っていた仕組み」を式で表したものが<b>モデル</b>です。次回は、このモデルの話をします。</p>
+  <details class="think"><summary>外乱が 0 のとき、K が違うだけでもずれるのはなぜ？</summary>
+    <div class="ans"><p>蛇口の位置を「<i class="m">K</i> = 40 なら 40 ℃ になる」という前提で決めたからです。前提が現実と違えば、結果が違います。フィードフォワードは前提が正しいことを信じるしかありません。そこで、結果を見て直す仕組みが欲しくなります。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="sec" id="s04" data-title="ネガティブフィードバック">
+  <div class="sec-head"><span class="sec-no">4</span><h2>ネガティブフィードバック ― 結果を測って、差を打ち消す</h2></div>
+  <div class="meta"><span class="chip">動画 場面 4</span></div>
+  <p>出てきたお湯を手で確かめ、<b>目標との差を小さくする向き</b>に蛇口を回します。結果を測って、差を打ち消すように操作へ戻す。これが<b>ネガティブフィードバック</b>（負帰還）です。</p>
+  <p>ブロック線図では、出力の線の途中に<b>分岐点</b>（黒丸）を置いて、そこから信号を取り出し、<b>加え合わせ点</b>（小さな円）で目標から引きます。引く側には「−」を付けます。この「−」が、差を打ち消す向きに戻す、という意味です。</p>
+  <ul>
+    <li><b>比例</b>：ずれ <i class="m">e</i>（= 目標 − 温度）に比例して、いつもの位置から蛇口を動かす。<i class="m">u</i> = <i class="m">u</i><sub>0</sub> + <i class="m">K</i><sub>p</sub> <i class="m">e</i>。</li>
+    <li><b>比例＋積分</b>：さらに、ずれを時間で足し合わせた量（積分）にも比例させる。<i class="m">u</i> = 0.5 + <i class="m">K</i><sub>p</sub> <i class="m">e</i> + <i class="m">K</i><sub>i</sub> ∫<i class="m">e</i> d<i class="m">t</i>（出発点の 0.5 は、最初の 30 ℃ を保つ蛇口の位置）。ここでは <i class="m">K</i><sub>i</sub> = <i class="m">K</i><sub>p</sub> とします。</li>
+  </ul>
+
+  <h3>図 B　外乱が加わっても、差を小さくできるか</h3>
+  <p>「フィードフォワードだけ」「比例」「比例＋積分」を切り替えて、7 秒の外乱のあとの温度を比べてください。強さ <i class="m">K</i><sub>p</sub> も動かせます。</p>
+
+  <div class="lab" id="labFb">
+    <div class="lab-h"><b>実験　フィードバックの強さ</b><span class="hint">方式と K<sub>p</sub> を変える</span></div>
+    <div class="lab-body">
+      <svg id="fbDiag" viewBox="0 0 680 180" role="img" aria-label="ネガティブフィードバックのブロック線図"></svg>
+      <svg id="fbGraph" viewBox="0 0 680 300" role="img" aria-label="方式ごとの温度の時間変化"></svg>
+      <div class="legend"><span><i class="swatch" style="background:var(--c-weight)"></i>選んだ方式</span><span><i class="swatch" style="background:var(--faint)"></i>点線：フィードフォワードだけ（比べるため）</span></div>
+      <div class="controls">
+        <div class="ctl"><label>強さ <span class="m">K</span><sub>p</sub>（比例＋積分では <span class="m">K</span><sub>i</sub> = <span class="m">K</span><sub>p</sub>）<output id="fbKpOut"></output></label><input id="fbKp" type="range" min="0" max="0.15" step="0.005" value="0.02"></div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="fbMff" type="button" aria-pressed="false">フィードフォワードだけ</button>
+        <button class="btn" id="fbMp" type="button" aria-pressed="true">比例</button>
+        <button class="btn" id="fbMpi" type="button" aria-pressed="false">比例＋積分</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>14 秒のときのずれ（目標 − 温度）<span id="fbE"></span></div>
+        <div>外乱のあとの、最大の落ち込み<span id="fbDip"></span></div>
+        <div>比例のときの式 7.2 ÷ (1 + <i class="m" style="font-size:13px">K</i><i class="m" style="font-size:13px">K</i><sub>p</sub>) の値<span id="fbPred"></span></div>
+        <div>最後の 3 秒の様子<span id="fbOsc" style="font-family:var(--sans); font-size:16px; font-weight:700"></span></div>
+      </div>
+      <p class="caption">条件：<i class="m">K</i> = 38.4、<i class="m">d</i> = −6 ℃（7 秒から）、<i class="m">L</i> = 0.6 秒、<i class="m">τ</i> = 1.2 秒、温度は 30 ℃ から 40 ℃ へ。「比例」はいつもの位置を土台にした式、「比例＋積分」は動画の「フィードバック」と同じ式です（<i class="m">K</i><sub>p</sub> = <i class="m">K</i><sub>i</sub> = 0.01 で一致）。</p>
+    </div>
+  </div>
+
+  <p>比例だけでは、ずれが<b>小さくはなるが、0 にはなりません</b>。これは第1回の図 B（ガバナ）でも見た<b>定常偏差</b>です。ずれがあるから補正が出る、補正が出る分だけずれが残る、という関係になっているためです。実は、落ち着いたときのずれは、次の形に書けます。</p>
+  <div class="eq">比例のときのずれ ＝ <span class="frac"><span>フィードフォワードだけのときのずれ</span><span>1 + <i>K</i> <i>K</i><sub>p</sub></span></span></div>
+  <p>比例の強さ <i class="m">K</i><sub>p</sub> を上げるほど、ずれは小さくなります。積分を入れると、ずれが少しでも残る限り蛇口が動き続けるので、ずれは 0 に近づきます。ただし、<b>強くすれば何でも良くなるわけではありません</b>。次の節がその理由です。</p>
+
+  <details class="think"><summary>積分を入れると、ずれが 0 に近づくのはなぜ？</summary>
+    <div class="ans"><p>積分は、ずれを時間で足し合わせた量です。ずれが少しでも残っていれば、足し合わせた量は増え続け、蛇口を動かし続けます。蛇口の動きが止まるのは、ずれが 0 になったときだけです。だから、落ち着いたときのずれは 0 になります。図 B で「比例＋積分」にして、<i class="m">K</i><sub>p</sub> を 0.02 のままにして 14 秒の欄を比べてみましょう。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="sec" id="s05" data-title="遅れと振動">
+  <div class="sec-head"><span class="sec-no">5</span><h2>遅れと振動 ― 落とし穴</h2></div>
+  <div class="meta"><span class="chip">動画 場面 5</span></div>
+  <p>お湯が届くまでの遅れ <i class="m">L</i> があるのに、強く回しすぎると、熱い、冷たいをくり返す<b>振動</b>になります。温度を見て回す → その結果が出るのは <i class="m">L</i> 秒あと → その間に、まだ直っていないと思ってさらに回す、という流れで、行き過ぎるためです。</p>
+
+  <h3>図 C　強さと遅れで、収まるか振動するか</h3>
+  <p>比例だけのフィードバックで、強さ <i class="m">K</i><sub>p</sub> と遅れ <i class="m">L</i> を変えます（外乱なし、30 ℃ から 40 ℃ へ）。点線は「遅れがなければ（<i class="m">L</i> ≈ 0）」の同じ強さの応答です。</p>
+
+  <div class="lab" id="labDelay">
+    <div class="lab-h"><b>実験　比例の強さと遅れ</b><span class="hint">K<sub>p</sub> と L のスライダーを動かす</span></div>
+    <div class="lab-body">
+      <svg id="dlGraph" viewBox="0 0 680 300" role="img" aria-label="強さと遅れを変えたときの温度の時間変化"></svg>
+      <div class="legend"><span><i class="swatch" style="background:var(--c-weight)"></i>遅れ <span class="m">L</span> のとき</span><span><i class="swatch" style="background:var(--faint)"></i>点線：遅れがないとき（同じ強さ）</span></div>
+      <div class="controls">
+        <div class="ctl"><label>強さ <span class="m">K</span><sub>p</sub>（比例だけ）<output id="dlKpOut"></output></label><input id="dlKp" type="range" min="0" max="0.15" step="0.001" value="0.05"></div>
+        <div class="ctl"><label>遅れ <span class="m">L</span><output id="dlLOut"></output></label><input id="dlL" type="range" min="0" max="1.2" step="0.05" value="0.6"></div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>1 周の倍率 <i class="m" style="font-size:13px">K</i> <i class="m" style="font-size:13px">K</i><sub>p</sub><span id="dlG"></span></div>
+        <div>位相が −180° になる角周波数 <i class="m" style="font-size:13px">ω</i><sub>180</sub><span id="dlW"></span></div>
+        <div>その角周波数での 1 周の倍率<span id="dlGW"></span></div>
+        <div>限界の倍率（振動が続く境目）と、そのときの <i class="m" style="font-size:13px">K</i><sub>p</sub><span id="dlGc"></span></div>
+        <div>状態<span id="dlState" style="font-family:var(--sans); font-size:18px; font-weight:700"></span></div>
+      </div>
+      <p class="caption" id="dlMsg"></p>
+    </div>
+  </div>
+
+  <p>なぜ、強さと遅れで振動するかを、<b>1 周する信号</b>で考えます。目標に対するずれを測り、蛇口を動かし、温度に出て、また測る。この輪を 1 周するあいだに、信号は 2 つの遅れを受けます。</p>
+  <ul>
+    <li>温度が追いつく遅れ（一次遅れ）：角周波数 <i class="m">ω</i> の波に対して、位相（波の進み具合のずれ。角度で表す）を atan(<i class="m">ωτ</i>) だけ遅らせる。</li>
+    <li>お湯が届くまでの遅れ（むだ時間）：位相を <i class="m">ωL</i> だけ遅らせる。</li>
+  </ul>
+  <p>合計の位相遅れが 180° になる角周波数 <i class="m">ω</i><sub>180</sub> では、1 周した信号が<b>ちょうど逆向き</b>に戻ってきます。ネガティブフィードバックで「−」を付けて引いているので、逆向きは「足す」と同じです。つまり、そこでは<b>ネガティブがポジティブに変わっています</b>。そのとき、1 周の倍率が 1 より大きければ、周ごとに波は大きくなり、1 より小さければ収まります。</p>
+  <div class="eq">atan(<i>ωτ</i>) + <i>ωL</i> = π　（位相遅れ 180°）</div>
+  <div class="eq boxed"><span class="bx">限界の倍率　<i>K</i> <i>K</i><sub>p</sub> = <span class="sqrt">1 + (<i>ω</i><sub>180</sub> <i>τ</i>)<sup>2</sup></span></span></div>
+  <p>図 C の読み取りの欄に、<i>L</i> = 0.6 秒のときの値を出しています。遅れ <i class="m">L</i> を 0 にすると、位相遅れは atan(<i class="m">ωτ</i>) だけで 90° を超えないので、180° に届きません。<b>遅れがなければ、同じ強さでも振動しません。</b></p>
+  <details class="think"><summary>遅れ L を短くすると、振動しない範囲の K_p は広がる？ 狭まる？</summary>
+    <div class="ans"><p>広がります。図 C で、<i class="m">K</i><sub>p</sub> を 0.10 のままにして <i class="m">L</i> を 0.6 から 0.3 に下げてみましょう。振動が収まります。遅れが短いほど、位相遅れ 180° になる角周波数 <i class="m">ω</i><sub>180</sub> が高くなり、そこでは一次遅れが倍率を小さくしているので、限界の倍率が大きくなるからです。反対に、<i class="m">L</i> が長いと、弱い <i class="m">K</i><sub>p</sub> でも振動します。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="sec" id="s06" data-title="ハウリングと発振回路">
+  <div class="sec-head"><span class="sec-no">6</span><h2>ハウリングと発振回路</h2></div>
+  <div class="meta"><span class="chip">動画 場面 6</span></div>
+  <p>マイクとスピーカーのハウリング（「キーン」と鳴り続ける音）も、同じ仕組みです。スピーカーから出た音が空気を伝わってマイクに戻り、アンプで大きくなってまたスピーカーから出る。音が輪になって戻り、強め合います。</p>
+  <p>ここでは、戻ってくる音を<b>足す</b>ので、加え合わせ点の下から入る符号は「＋」です。これを<b>ポジティブフィードバック</b>（正帰還）といいます。第 5 節の「ネガティブがポジティブに変わる」のと同じ形です。</p>
+
+  <h3>図 D　1 周の倍率と、音の大きさ</h3>
+  <p>声を 1 としたとき、1 周するごとに音が何倍になるかを <i class="m">G</i> として、周ごとの音の大きさを描きます（<i class="m">n</i> 周後の大きさ = <i class="m">G</i><sup><i>n</i></sup>）。</p>
+
+  <div class="lab" id="labHowl">
+    <div class="lab-h"><b>実験　1 周の倍率とハウリング</b><span class="hint">G のスライダーを動かす</span></div>
+    <div class="lab-body">
+      <svg id="hwDiag" viewBox="0 0 680 190" role="img" aria-label="ハウリングのブロック線図（声、マイク、アンプ、スピーカー、音、戻る音）"></svg>
+      <svg id="hwBars" viewBox="0 0 680 250" role="img" aria-label="周ごとの音の大きさ"></svg>
+      <div class="controls">
+        <div class="ctl"><label>1 周の倍率 <span class="m">G</span><output id="hwGOut"></output></label><input id="hwG" type="range" min="0.5" max="1.8" step="0.05" value="0.8"></div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>8 周後の音の大きさ（最初を 1）<span id="hwA8"></span></div>
+        <div>周ごとの変わり方<span id="hwState" style="font-family:var(--sans); font-size:18px; font-weight:700"></span></div>
+      </div>
+      <p class="caption">スピーカーが出せる音の大きさには上限があるので、棒グラフは上限で頭打ちにしてあります（上限の線）。実際のハウリングも、無限には大きくならず、上限の大きさで鳴り続けます。</p>
+    </div>
+  </div>
+
+  <p>1 周の倍率 <i class="m">G</i> が 1 より小さければ、周ごとに音が小さくなって止まります。1 より大きければ、周ごとに大きくなって鳴り続けます。マイクをスピーカーから離す、アンプの音量を下げるのは、どちらも <i class="m">G</i> を 1 より小さくする方法です。</p>
+  <p><b>発振回路</b>は、これをわざと起こしています。1 周の倍率が 1 より少し大きくなるように作った輪で、決まった周波数の振動を作り出します（時計やラジオ、マイコンの信号の元になります）。</p>
+  <details class="think"><summary>輪の途中に、音を逆向きにする部品を入れたら、どうなる？</summary>
+    <div class="ans"><p>戻ってくる音が逆向きになるので、足し合わせる向きが引き算に変わり、ネガティブフィードバックになります。このとき強め合いは起きず、ハウリングは止まります。ただし第 5 節のように、<b>遅れ</b>のせいで逆向きがさらにもう 1 回ひっくり返る（位相が 180° 遅れる）周波数があると、そこでは再び強め合って振動します。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="sec" id="s07" data-title="数式で見分ける">
+  <div class="sec-head"><span class="sec-no">7</span><h2>振動が収まるか、大きくなるかを数式で見分ける</h2></div>
+  <div class="meta"><span class="chip">動画 場面 7</span></div>
+  <p>第1回で見たとおり、振動が収まるか、大きくなるかを数式で見分けることが、制御理論の始まりでした。第1回の図 C では、特性方程式の根の実部が負なら収まり、正なら大きくなりました。</p>
+  <p>この回の「1 周の倍率が 1 を超えるか」も、同じ見分けを別の言い方で見たものです。輪を 1 周した信号が、倍率ちょうど 1、位相ちょうど −180°（ちょうど逆向き）で戻ってくる条件は、根が虚軸の上にある条件（第1回の図 C で K = 8 のとき、根が虚軸にのったのと同じ状態）に当たります。</p>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="sec" id="s08" data-title="2自由度制御">
+  <div class="sec-head"><span class="sec-no">8</span><h2>2自由度制御 ― フィードフォワードとフィードバックの組み合わせ</h2></div>
+  <div class="meta"><span class="chip">動画 場面 8</span></div>
+  <p>フィードフォワードも、悪者ではありません。<b>いつもの位置まで一気に回して</b>、<b>残りのずれをフィードバックで直す</b>。この組み合わせを<b>2自由度制御</b>と呼びます。目標に追いつく部分はフィードフォワードが、外乱やずれを直す部分はフィードバックが受け持ちます。2 つを別々に決められるので「2 自由度」です。</p>
+
+  <h3>図 E　フィードバックだけと、2自由度の比べ</h3>
+  <p>図 B の「比例＋積分」にあたる「フィードバックだけ」（<i class="m">K</i><sub>p</sub> = <i class="m">K</i><sub>i</sub> = 0.01）と、いつもの位置を足した「2自由度」（<i class="m">K</i><sub>p</sub> = <i class="m">K</i><sub>i</sub> = 0.02）を、同じ条件で重ねます。</p>
+
+  <div class="lab" id="labDof">
+    <div class="lab-h"><b>実験　2自由度制御</b><span class="hint">外乱の有無を切り替える</span></div>
+    <div class="lab-body">
+      <svg id="dfDiag" viewBox="0 0 720 220" role="img" aria-label="2自由度制御のブロック線図"></svg>
+      <svg id="dfGraph" viewBox="0 0 680 300" role="img" aria-label="フィードバックだけと2自由度の温度の時間変化"></svg>
+      <div class="legend"><span><i class="swatch" style="background:var(--c-applied)"></i>フィードバックだけ</span><span><i class="swatch" style="background:var(--c-tension)"></i>2自由度</span></div>
+      <div class="btns">
+        <button class="btn" id="dfDon" type="button" aria-pressed="true">外乱あり（−6 ℃）</button>
+        <button class="btn" id="dfDoff" type="button" aria-pressed="false">外乱なし</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>95% に達する時間：フィードバックだけ<span id="dfT1"></span></div>
+        <div>95% に達する時間：2自由度<span id="dfT2"></span></div>
+        <div>14 秒のずれ：フィードバックだけ<span id="dfE1"></span></div>
+        <div>14 秒のずれ：2自由度<span id="dfE2"></span></div>
+      </div>
+      <p class="caption">「95% に達する」は、30 ℃ から 40 ℃ への変化の 95%（39.5 ℃）に初めて達した時刻です。ブロック線図は動画と同じ形です。計算では、フィードバック側が直す「ずれ」を、いつもの位置だけで予想される温度との差にして、2 つが互いを打ち消さないようにしています。</p>
+    </div>
+  </div>
+
+  <p>2自由度は、フィードバックだけより早く 40 ℃ に着き、外乱のあとも目標に戻ります。いつもの位置が一気に温度を持ち上げ、残りのずれだけをフィードバックが担当するので、フィードバックを強くしすぎずに済み、振動の心配が減ります。</p>
+  <details class="think"><summary>「フィードバックだけ」は、なぜ立ち上がりが遅いのか</summary>
+    <div class="ans"><p>フィードバックは、ずれが生まれてから動き出す方式です。しかも遅れ <i class="m">L</i> があり、強くしすぎると振動するので、強さを大きくできません。そこで、最初のずれを小さくする役はフィードフォワードに任せ、フィードバックは残りのずれと外乱の直しに専念させる、というのが 2自由度の考え方です。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="sec" id="s09" data-title="練習問題">
+  <div class="sec-head"><span class="sec-no">9</span><h2>練習問題</h2></div>
+  <div class="meta"><span class="chip">全 7 問</span><span class="chip">選択 2 問・数値 5 問</span></div>
+  <p>自分で解いてみましょう。選択問題は選択肢を選んで、数値問題は数を入力して「判定」を押します。数値は、全角の数字や、小数点の代わりのカンマ（0,75 のように）、前後の空白があっても受け付けます。単位は付けても付けなくてもかまいません。何度でもやり直せます。「解説を見る」で、いつでも解説を開けます。</p>
+  <div class="note"><b>前提</b>　落ち着いたときのシャワーの温度は <i class="m">y</i> = 10 + <i class="m">K</i> <i class="m">u</i> + <i class="m">d</i>（<i class="m">y</i>：温度 [℃]、<i class="m">u</i>：蛇口の開き 0〜1、<i class="m">K</i>：湯の効き方 [℃]、<i class="m">d</i>：外乱 [℃]）。</div>
+  <div id="quizArea"></div>
+  <p class="score" id="quizScore" aria-live="polite"></p>
+  <div class="btns"><button class="btn" id="quizClear" type="button">答えをすべてクリア</button></div>
+  <p class="hint2">この練習問題の結果は、成績には関係しません。間違えた問題は、該当する節の図に戻って確かめましょう。</p>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="sec" id="s10" data-title="まとめと次回">
+  <div class="sec-head"><span class="sec-no">10</span><h2>まとめと次回</h2></div>
+  <ul>
+    <li><strong>フィードフォワード</strong>：結果を測らずに、前もって操作を決める。思っていた仕組みとのずれと外乱には、対応できない。</li>
+    <li><strong>ずれの原因</strong>：思っていた仕組みとのずれ（モデルの誤差）と、外乱。</li>
+    <li><strong>ネガティブフィードバック</strong>：結果を測って、目標との差を打ち消す向きに操作へ戻す。比例だけでは定常偏差が残り、積分を入れると 0 に近づく。</li>
+    <li><strong>遅れと振動</strong>：遅れがあると、1 周で位相が 180° 遅れる周波数ができ、1 周の倍率が 1 を超えると振動が大きくなる。遅れがなければ同じ強さでも収まる。</li>
+    <li><strong>ハウリング・発振回路</strong>：音が輪になって戻り、強め合う。発振回路はこれをわざと起こしている。</li>
+    <li><strong>2自由度制御</strong>：いつもの位置まで一気に回して（フィードフォワード）、残りのずれをフィードバックで直す。</li>
+  </ul>
+  <div class="note"><b>やってみよう</b>　身の回りで、「結果を測らずに決める」ものと、「結果を測って戻す」ものを 1 つずつ探してみましょう。<br><b>次回（第3回）</b>　現象を式で表す、モデルの話です。今回の「思っていた仕組み」を、式で書く方法に進みます。</div>
+</section>
+
+<footer>新つぶやき制御工学 第2回 自習用教材　／　モデルの値：<span class="m">τ</span> = 1.2 s、<span class="m">L</span> = 0.6 s、<span class="m">K</span> = 38.4（思っていた値 40）</footer>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var G = 9.80, LM = 0.30;
+var NS = "http://www.w3.org/2000/svg";
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function E(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg){ while (svg.firstChild) svg.removeChild(svg.firstChild); }
+/* 矢印（先端が (x2,y2)） */
+function arrow(p, x1, y1, x2, y2, cls, w){
+  w = w || 2.4;
+  var g = E("g", {"class": cls}, p);
+  var dx = x2-x1, dy = y2-y1, L = Math.sqrt(dx*dx+dy*dy);
+  if (L < 0.5) return g;
+  var hl = Math.min(10 + w, L), hw = 4 + w*0.9, ux = dx/L, uy = dy/L;
+  var bx = x2 - ux*hl, by = y2 - uy*hl;
+  if (L > hl) E("line", {x1:x1, y1:y1, x2:bx+ux*0.5, y2:by+uy*0.5, "stroke-width":w, "stroke-linecap":"butt"}, g);
+  E("polygon", {points:[x2+","+y2, (bx-uy*hw)+","+(by+ux*hw), (bx+uy*hw)+","+(by-ux*hw)].join(" "), stroke:"none"}, g);
+  return g;
+}
+function txt(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":opt.base||"middle", "class":opt.cls||""}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  if (opt.fill) t.style.setProperty("fill", opt.fill, "important");
+  t.textContent = s; return t;
+}
+/* 記号ラベル: 英字・ギリシャ文字は斜体 */
+function sym(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":"middle", "class":opt.cls||"v"}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  t.textContent = s; return t;
+}
+function pathD(pts){ return pts.map(function(q, i){ return (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(""); }
+function val(id){ return parseFloat(document.getElementById(id).value); }
+function setText(id, s){ document.getElementById(id).textContent = s; }
+function bind(id, fn){ var e = document.getElementById(id); e.addEventListener("input", fn); return e; }
+function mn(x, d){ var s = x.toFixed(d); if (Number(s) === 0) s = (0).toFixed(d); return s.replace("-", "−"); }
+function Anim(step){ this.step = step; this.id = null; }
+Anim.prototype.start = function(){
+  var self = this; this.stop(); var t0 = null;
+  function f(ts){ if (t0 === null) t0 = ts; var more = self.step((ts - t0)/1000); if (more) self.id = requestAnimationFrame(f); else self.id = null; }
+  this.id = requestAnimationFrame(f);
+};
+Anim.prototype.stop = function(){ if (this.id) cancelAnimationFrame(this.id); this.id = null; };
+/* 軸つきのグラフ枠を描く */
+function gridY(svg, x0, x1, ys, labels){
+  ys.forEach(function(y, i){ E("line", {x1:x0, y1:y, x2:x1, y2:y, "class":"gridl"}, svg); txt(svg, x0-8, y, labels[i], {anchor:"end", cls:"small"}); });
+}
+
+/* ---------- 目次・進捗 ---------- */
+var secs = $$("section.sec");
+var tocList = $("#tocList"), tocSel = $("#tocSelect");
+secs.forEach(function(s, i){
+  var li = document.createElement("li");
+  var a = document.createElement("a"); a.href = "#" + s.id;
+  a.innerHTML = '<span class="n">' + (i+1) + '</span><span></span>';
+  a.lastChild.textContent = s.getAttribute("data-title");
+  li.appendChild(a); tocList.appendChild(li);
+  var o = document.createElement("option"); o.value = s.id; o.textContent = (i+1) + ". " + s.getAttribute("data-title"); tocSel.appendChild(o);
+});
+tocSel.addEventListener("change", function(){ document.getElementById(tocSel.value).scrollIntoView(); });
+var tocLinks = $$("#tocList a");
+function onScroll(){
+  var h = document.documentElement;
+  var r = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+  $("#progress").style.width = (r*100).toFixed(1) + "%";
+  var cur = 0;
+  secs.forEach(function(s, i){ if (s.getBoundingClientRect().top < 140) cur = i; });
+  tocLinks.forEach(function(a, i){ a.classList.toggle("on", i === cur); });
+  if (tocSel.selectedIndex !== cur) tocSel.selectedIndex = cur;
+}
+window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+
+/* ---------- 表示テーマ ---------- */
+(function(){
+  var root = document.documentElement, key = "tubuyaki-theme";
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute("data-theme", saved); } catch(e){}
+  $("#themeBtn").addEventListener("click", function(){
+    var dark = root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(key, next); } catch(e){}
+  });
+})();
+/* 動画が読めないとき（ファイルが無いなど）は、その旨を出す */
+(function(){
+  var v = $("#mainVideo"); if (!v) return;
+  v.addEventListener("error", function(){ $("#vidCap").textContent = "動画を読み込めませんでした。公開ページでは YouTube の動画が表示されます。"; });
+})();
+
+
+/* ============ 温度のモデル（動画 scenes.py の simulate() と同じ。刻み 0.01 秒のオイラー法） ============ */
+var M2 = {TAU:1.2, KM:40, KREAL:38.4, L:0.6, YC:10, Y0:30, YR:40, TD:7, DT:0.01, N:1401};
+var U_PREV = (M2.Y0 - M2.YC)/M2.KM, U_FF = (M2.YR - M2.YC)/M2.KM;      /* 0.5, 0.75 */
+/* kind: ff / p（いつもの位置＋比例）/ pi（比例＋積分、土台は出発点の位置）/ strong（比例だけ、土台は出発点の位置）/ dof */
+function simulate(o){
+  var n = M2.N, y = new Float64Array(n), u = new Float64Array(n), ym = new Float64Array(n);
+  y[0] = ym[0] = M2.Y0;
+  var delay = (o.delay === undefined ? M2.L : o.delay);
+  var nd = Math.round(delay/M2.DT), nm = Math.round(M2.L/M2.DT);
+  var ub = new Float64Array(Math.max(nd, 1)).fill(U_PREV), mb = new Float64Array(nm).fill(U_PREV), pu = 0, pm = 0;
+  var integ = 0, kreal = (o.kreal === undefined ? M2.KREAL : o.kreal), dAmp = (o.d === undefined ? -6 : o.d), kp = o.kp || 0, ki = o.ki || 0;
+  for (var i = 0; i < n - 1; i++){
+    var uc, e;
+    if (o.kind === "ff") uc = U_FF;
+    else if (o.kind === "p") uc = U_FF + kp*(M2.YR - y[i]);
+    else if (o.kind === "pi"){ e = M2.YR - y[i]; integ += e*M2.DT; uc = U_PREV + kp*e + ki*integ; }
+    else if (o.kind === "strong") uc = U_PREV + kp*(M2.YR - y[i]);
+    else { e = ym[i] - y[i]; integ += e*M2.DT; uc = U_FF + kp*e + ki*integ; }      /* dof */
+    uc = Math.min(1, Math.max(0, uc)); u[i] = uc;
+    var ud;
+    if (nd){ ud = ub[pu]; ub[pu] = uc; pu = (pu + 1) % nd; } else ud = uc;
+    var um = mb[pm]; mb[pm] = U_FF; pm = (pm + 1) % nm;
+    var d = (i >= 700) ? dAmp : 0;
+    ym[i+1] = ym[i] + M2.DT/M2.TAU*(-(ym[i] - M2.YC) + M2.KM*um);
+    y[i+1] = y[i] + M2.DT/M2.TAU*(-(y[i] - M2.YC) + kreal*ud + d);
+  }
+  u[n-1] = u[n-2];
+  return {y:y, u:u};
+}
+window.__sim = simulate;
+function t95(y){ var th = M2.Y0 + 0.95*(M2.YR - M2.Y0); for (var i = 0; i < y.length; i++) if (y[i] >= th) return i*M2.DT; return null; }
+function minAfter(y, t){ var m = Infinity; for (var i = Math.round(t/M2.DT); i < y.length; i++) if (y[i] < m) m = y[i]; return m; }
+function ptp(y, a, b){ var lo = Infinity, hi = -Infinity; for (var i = Math.round(a/M2.DT); i <= Math.round(b/M2.DT) && i < y.length; i++){ if (y[i] < lo) lo = y[i]; if (y[i] > hi) hi = y[i]; } return hi - lo; }
+
+/* ---------- ブロック線図の部品 ---------- */
+var LW = 2;
+function wire(p, pts, opt){
+  opt = opt || {};
+  var col = opt.col || "var(--ink)", n = pts.length, last = pts[n-1], prev = pts[n-2];
+  var dx = last[0]-prev[0], dy = last[1]-prev[1], L = Math.sqrt(dx*dx+dy*dy), ux = dx/L, uy = dy/L;
+  var hl = 5*LW, hw = 2*LW, body = pts.slice(0, n-1).concat([[last[0]-ux*hl*0.8, last[1]-uy*hl*0.8]]);
+  var g = E("g", {"opacity":opt.op === undefined ? 1 : opt.op}, p);
+  E("polyline", {points:body.map(function(q){ return q[0]+","+q[1]; }).join(" "), fill:"none", stroke:col, "stroke-width":LW, "stroke-linejoin":"round", "stroke-dasharray":opt.dash}, g);
+  var bx = last[0]-ux*hl, by = last[1]-uy*hl;
+  E("polygon", {points:last[0]+","+last[1]+" "+(bx-uy*hw)+","+(by+ux*hw)+" "+(bx+uy*hw)+","+(by-ux*hw), fill:col}, g);
+  return g;
+}
+function wireNoArrow(p, pts, col){ E("polyline", {points:pts.map(function(q){ return q[0]+","+q[1]; }).join(" "), fill:"none", stroke:col || "var(--ink)", "stroke-width":LW, "stroke-linejoin":"round"}, p); }
+function block(p, cx, cy, w, h, label, opt){
+  opt = opt || {};
+  var g = E("g", {"opacity":opt.op === undefined ? 1 : opt.op}, p);
+  E("rect", {x:cx-w/2, y:cy-h/2, width:w, height:h, rx:4, fill:"var(--paper)", stroke:opt.col || "var(--ink)", "stroke-width":LW}, g);
+  txt(g, cx, cy, label, {anchor:"middle", size:opt.size || 15});
+  return g;
+}
+function sumPt(p, cx, cy, r, op){ return E("circle", {cx:cx, cy:cy, r:r, fill:"var(--paper)", stroke:"var(--ink)", "stroke-width":LW, opacity:op === undefined ? 1 : op}, p); }
+function junction(p, cx, cy, col){ return E("circle", {cx:cx, cy:cy, r:3.4, fill:col || "var(--ink)"}, p); }
+function sign(p, x, y, s, op){ var t = txt(p, x, y, s, {anchor:"middle", size:15}); if (op !== undefined) t.setAttribute("opacity", op); return t; }
+function vtxt(p, x, y, s, size, anchor){ return sym(p, x, y, s, {anchor:anchor || "middle", size:size || 16}); }
+
+/* ---------- 時間のグラフの枠 ---------- */
+function tgraph(svg, g){
+  var x0 = g.x0, x1 = g.x1, y0 = g.y0, y1 = g.y1;
+  function X(t){ return x0 + t/g.tmax*(x1-x0); }
+  function Y(v){ return y1 - (v - g.vlo)/(g.vhi - g.vlo)*(y1-y0); }
+  var id = g.clip; var cp = E("clipPath", {id:id}, svg); E("rect", {x:x0, y:y0, width:x1-x0, height:y1-y0}, cp);
+  g.vticks.forEach(function(v){ E("line", {x1:x0, y1:Y(v), x2:x1, y2:Y(v), "class":"gridl"}, svg); txt(svg, x0-8, Y(v), String(v), {anchor:"end", cls:"small"}); });
+  E("line", {x1:x0, y1:y0, x2:x0, y2:y1, "class":"axis"}, svg);
+  E("line", {x1:x0, y1:y1, x2:x1, y2:y1, "class":"axis"}, svg);
+  for (var t = 0; t <= g.tmax + 1e-9; t += g.tstep){ E("line", {x1:X(t), y1:y1, x2:X(t), y2:y1+5, "class":"axis"}, svg); txt(svg, X(t), y1+18, String(Math.round(t)), {anchor:"middle", cls:"small"}); }
+  txt(svg, x1, y1+38, "時間 [秒]", {anchor:"end", cls:"small"});
+  txt(svg, x0-8, y0-12, g.ylabel || "温度 y [℃]", {anchor:"start", cls:"small"});
+  return {X:X, Y:Y, clip:id};
+}
+function curve(svg, G, arr, cls, step, extra){
+  var pts = [];
+  for (var i = 0; i < arr.length; i += (step || 5)) pts.push([G.X(i*M2.DT), G.Y(arr[i])]);
+  var last = arr.length - 1; if ((last % (step || 5)) !== 0) pts.push([G.X(last*M2.DT), G.Y(arr[last])]);
+  var a = {d:pathD(pts), "class":"ln " + cls, "clip-path":"url(#" + G.clip + ")"};
+  if (extra) for (var k in extra) a[k] = extra[k];
+  return E("path", a, svg);
+}
+function targetLine(svg, G, g){
+  E("line", {x1:g.x0, y1:G.Y(40), x2:g.x1, y2:G.Y(40), stroke:"var(--c-fric)", "stroke-width":2.2, "stroke-dasharray":"6 5"}, svg);
+  txt(svg, g.x0+6, G.Y(40)-11, "目標 40 ℃", {cls:"small", fill:"var(--c-fric)"});
+}
+function dMark(svg, G, g, label){
+  E("line", {x1:G.X(7), y1:g.y0, x2:G.X(7), y2:g.y1, stroke:"var(--faint)", "stroke-dasharray":"4 4"}, svg);
+  txt(svg, G.X(7)+6, g.y0+10, label || "7 秒：外乱が加わる", {cls:"small"});
+}
+function setPressed(ids, on){ ids.forEach(function(id){ document.getElementById(id).setAttribute("aria-pressed", id === on ? "true" : "false"); }); }
+
+/* ============ 図 A: フィードフォワードだけ ============ */
+(function(){
+  var dg = $("#ffDiag"), gs = $("#ffGraph");
+  var GR = {x0:62, x1:660, y0:24, y1:246, tmax:14, tstep:2, vlo:20, vhi:55, vticks:[20, 30, 40, 50], clip:"ffClip"};
+  (function(){
+    clear(dg);
+    var Y = 62, R = 8, BH = 40;
+    vtxt(dg, 12, 36, "目標", 15, "start");
+    wire(dg, [[12, Y], [98, Y]]);
+    block(dg, 156, Y, 116, BH, "操作を決める");
+    txt(dg, 156, Y+34, "いつもの位置 u = 0.75", {anchor:"middle", cls:"small"});
+    wire(dg, [[214, Y], [270, Y]]);
+    vtxt(dg, 242, Y-14, "u", 16);
+    block(dg, 312, Y, 84, BH, "シャワー");
+    wire(dg, [[354, Y], [412-R, Y]]);
+    sumPt(dg, 412, Y, R);
+    sign(dg, 395, Y-12, "＋");
+    wire(dg, [[412, 14], [412, Y-R]]);
+    sign(dg, 424, 36, "＋");
+    txt(dg, 424, 12, "外乱 d", {anchor:"start", cls:"small"});
+    wire(dg, [[412+R, Y], [640, Y]]);
+    txt(dg, 640, Y-16, "温度 y", {anchor:"end", cls:"small"});
+    txt(dg, 640, Y+34, "戻る線はない", {anchor:"end", cls:"small", fill:"var(--muted)"});
+  })();
+  function draw(){
+    var K = val("ffK"), d = val("ffD");
+    setText("ffKOut", K.toFixed(1)); setText("ffDOut", mn(d, 1) + " ℃");
+    var s = simulate({kind:"ff", kreal:K, d:d});
+    clear(gs);
+    var G = tgraph(gs, GR);
+    targetLine(gs, G, GR); dMark(gs, G, GR);
+    curve(gs, G, s.y, "ln-out", 5);
+    var yss = 10 + K*U_FF + d, err = 40 - yss;
+    var xe = G.X(13);
+    if (Math.abs(err) > 0.05){
+      E("line", {x1:xe, y1:G.Y(40), x2:xe, y2:G.Y(yss), stroke:"var(--c-applied)", "stroke-width":2.4}, gs);
+      [40, yss].forEach(function(v){ E("line", {x1:xe-6, y1:G.Y(v), x2:xe+6, y2:G.Y(v), stroke:"var(--c-applied)", "stroke-width":2}, gs); });
+      var below = yss < 40;
+      txt(gs, xe-12, (G.Y(40)+G.Y(yss))/2, "ずれ " + mn(err, 1) + " ℃", {anchor:"end", cls:"small", fill:"var(--c-applied)"});
+    }
+    setText("ffY", yss.toFixed(1) + " ℃");
+    setText("ffE", mn(err, 1) + " ℃");
+    var e1 = U_FF*(40 - K), e2 = -d;
+    setText("ffE1", mn(e1, 1) + " ℃"); setText("ffE2", mn(e2, 1) + " ℃");
+    var msg;
+    if (Math.abs(err) < 0.05) msg = "仕組みのずれと外乱が打ち消し合い、温度は目標に合っています（たまたまです）。";
+    else if (Math.abs(K - 40) < 0.05 && Math.abs(d) < 0.05) msg = "";
+    else msg = "ずれ " + mn(err, 1) + " ℃ ＝ 仕組みのずれ分 " + mn(e1, 1) + " ℃ ＋ 外乱の分 " + mn(e2, 1) + " ℃。フィードフォワードは結果を見ないので、このずれを自分では直せません。";
+    if (Math.abs(K - 40) < 0.05 && Math.abs(d) < 0.05) msg = "K が思ったとおり（40）で外乱もないときだけ、ぴったり目標に合います。";
+    setText("ffMsg", msg);
+  }
+  ["ffK", "ffD"].forEach(function(id){ bind(id, draw); });
+  draw();
+})();
+
+/* ============ 図 B: フィードバックの強さ ============ */
+(function(){
+  var dg = $("#fbDiag"), gs = $("#fbGraph");
+  var GR = {x0:62, x1:660, y0:24, y1:246, tmax:14, tstep:2, vlo:20, vhi:55, vticks:[20, 30, 40, 50], clip:"fbClip"};
+  var mode = "fbMp";
+  function diagram(){
+    clear(dg);
+    var Y = 60, R = 8, BH = 40, fbOn = mode !== "fbMff", op = fbOn ? 1 : 0.22;
+    vtxt(dg, 12, Y+24, "目標 r", 16, "start");
+    wire(dg, [[12, Y], [70-R, Y]]);
+    sumPt(dg, 70, Y, R, op);
+    sign(dg, 52, Y-12, "＋", op);
+    sign(dg, 82, Y+30, "−", op);
+    wire(dg, [[70+R, Y], [120, Y]], {op:op});
+    vtxt(dg, 99, Y-14, "e", 16).setAttribute("opacity", op);
+    var lab = mode === "fbMff" ? "いつもの位置" : (mode === "fbMp" ? "比例" : "比例＋積分");
+    block(dg, 175, Y, 110, BH, lab);
+    var f = mode === "fbMff" ? "u = 0.75" : (mode === "fbMp" ? "u = 0.75 + Kp·e" : "u = 0.5 + Kp·e + Ki∫e dt");
+    txt(dg, 128, Y+36, f, {anchor:"start", cls:"small"});
+    if (!fbOn) wire(dg, [[12, Y], [120, Y]]);
+    wire(dg, [[230, Y], [290, Y]]);
+    vtxt(dg, 260, Y-14, "u", 16);
+    block(dg, 330, Y, 80, BH, "シャワー");
+    wire(dg, [[370, Y], [440-R, Y]]);
+    sumPt(dg, 440, Y, R);
+    sign(dg, 422, Y-12, "＋");
+    wire(dg, [[440, 12], [440, Y-R]]);
+    sign(dg, 452, 36, "＋");
+    txt(dg, 454, 12, "外乱 d", {anchor:"start", cls:"small"});
+    wire(dg, [[440+R, Y], [650, Y]]);
+    txt(dg, 650, Y-16, "温度 y", {anchor:"end", cls:"small"});
+    junction(dg, 570, Y);
+    wire(dg, [[570, Y], [570, 136], [70, 136], [70, Y+R]], {col:"var(--c-tension)", op:op});
+    txt(dg, 320, 158, fbOn ? "温度を測って、目標から引く（ネガティブフィードバック）" : "フィードバックの線は使っていない", {anchor:"middle", cls:"small", fill:"var(--muted)"});
+  }
+  function draw(){
+    var kp = val("fbKp"); setText("fbKpOut", kp.toFixed(3));
+    diagram();
+    var kind = mode === "fbMff" ? "ff" : (mode === "fbMp" ? "p" : "pi");
+    var s = simulate({kind:kind, kp:kp, ki:kp});
+    var ff = simulate({kind:"ff"});
+    clear(gs);
+    var G = tgraph(gs, GR);
+    targetLine(gs, G, GR); dMark(gs, G, GR);
+    if (kind !== "ff") curve(gs, G, ff.y, "ln-ghost", 5);
+    curve(gs, G, s.y, "ln-out", 5);
+    var yE = s.y[s.y.length-1];
+    setText("fbE", mn(40 - yE, 2) + " ℃");
+    setText("fbDip", mn(40 - minAfter(s.y, 7), 2) + " ℃");
+    var e0 = 30 - U_FF*M2.KREAL - (-6);       /* フィードフォワードだけのときのずれ 7.2 */
+    setText("fbPred", kind === "p" ? mn(e0/(1 + M2.KREAL*kp), 2) + " ℃" : "—");
+    var o = ptp(s.y, 11, 14), os = $("#fbOsc");
+    if (o > 1.0){ os.textContent = "振動している"; os.className = "st-bad"; }
+    else { os.textContent = "落ち着いている"; os.className = "st-ok"; }
+  }
+  ["fbMff", "fbMp", "fbMpi"].forEach(function(id){ document.getElementById(id).addEventListener("click", function(){ mode = id; setPressed(["fbMff", "fbMp", "fbMpi"], id); draw(); }); });
+  bind("fbKp", draw); draw();
+})();
+
+/* ============ 図 C: 遅れと振動 ============ */
+function loopCrit(L){
+  /* atan(ωτ) + ωL = π となる ω（L > 0）。二分法 */
+  if (L <= 0) return null;
+  var lo = 1e-6, hi = 200;
+  for (var i = 0; i < 200; i++){ var m = (lo + hi)/2; if (Math.atan(m*M2.TAU) + m*L < Math.PI) lo = m; else hi = m; }
+  var w = (lo + hi)/2, gc = Math.sqrt(1 + w*w*M2.TAU*M2.TAU);
+  return {w:w, gc:gc};
+}
+window.__loopCrit = loopCrit;
+(function(){
+  var gs = $("#dlGraph");
+  var GR = {x0:62, x1:660, y0:24, y1:246, tmax:14, tstep:2, vlo:0, vhi:55, vticks:[10, 20, 30, 40, 50], clip:"dlClip"};
+  function draw(){
+    var kp = val("dlKp"), L = val("dlL");
+    setText("dlKpOut", kp.toFixed(3)); setText("dlLOut", L.toFixed(2) + " 秒");
+    var s = simulate({kind:"strong", kp:kp, d:0, delay:L > 0 ? L : M2.DT});
+    var s0 = simulate({kind:"strong", kp:kp, d:0, delay:M2.DT});
+    clear(gs);
+    var G = tgraph(gs, GR);
+    targetLine(gs, G, GR);
+    curve(gs, G, s0.y, "ln-ghost", 5);
+    curve(gs, G, s.y, "ln-out", 5);
+    var kk = M2.KREAL*kp, c = loopCrit(L);
+    setText("dlG", kk.toFixed(2));
+    var st = $("#dlState"), msg;
+    if (!c){
+      setText("dlW", "なし（遅れがない）"); setText("dlGW", "—"); setText("dlGc", "なし（どんな強さでも収まる）");
+      st.textContent = "収まる"; st.className = "st-ok";
+      msg = "遅れ L = 0 では、位相遅れは一次遅れの分だけで 90° を超えず、180° に届きません。強さ K_p をどれだけ上げても、収まります。";
+    } else {
+      var r = kk/c.gc;
+      setText("dlW", c.w.toFixed(2) + " rad/s");
+      setText("dlGW", (kk/Math.sqrt(1 + c.w*c.w*M2.TAU*M2.TAU)).toFixed(2));
+      setText("dlGc", c.gc.toFixed(2) + "（Kp = " + (c.gc/M2.KREAL).toFixed(3) + "）");
+      if (r < 0.97){ st.textContent = "収まる"; st.className = "st-ok"; }
+      else if (r <= 1.03){ st.textContent = "振動が続く（限界のあたり）"; st.className = "st-mid"; }
+      else { st.textContent = "大きくなる（不安定）"; st.className = "st-bad"; }
+      msg = "位相遅れが 180° になる角周波数 ω₁₈₀ = " + c.w.toFixed(2) + " rad/s（周期 " + (2*Math.PI/c.w).toFixed(2) + " 秒）。そこでの 1 周の倍率が 1 を超えるかどうかが、収まる・大きくなるの境目です。" + (r > 1.03 ? "「大きくなる」は、蛇口が 0〜1 の範囲にしか動かないので、実際には温度が上限・下限の間を行ったり来たりし続ける形になります。" : "");
+    }
+    setText("dlMsg", msg);
+  }
+  ["dlKp", "dlL"].forEach(function(id){ bind(id, draw); });
+  draw();
+})();
+
+/* ============ 図 D: ハウリング ============ */
+(function(){
+  var dg = $("#hwDiag"), bs = $("#hwBars");
+  (function(){
+    clear(dg);
+    var Y = 56, R = 8, BH = 40;
+    vtxt(dg, 12, 34, "声", 16, "start");
+    wire(dg, [[12, Y], [66-R, Y]]);
+    sumPt(dg, 66, Y, R);
+    sign(dg, 49, Y-12, "＋");
+    sign(dg, 78, Y+30, "＋");
+    wire(dg, [[66+R, Y], [110, Y]]);
+    block(dg, 150, Y, 80, BH, "マイク");
+    wire(dg, [[190, Y], [236, Y]]);
+    block(dg, 276, Y, 80, BH, "アンプ");
+    wire(dg, [[316, Y], [362, Y]]);
+    block(dg, 412, Y, 100, BH, "スピーカー");
+    wire(dg, [[462, Y], [650, Y]]);
+    txt(dg, 650, Y-16, "音", {anchor:"end", cls:"small"});
+    junction(dg, 560, Y);
+    wire(dg, [[560, Y], [560, 126], [66, 126], [66, Y+R]], {col:"var(--c-applied)"});
+    txt(dg, 313, 148, "空気を伝わって戻る音（1 周の倍率に含める）", {anchor:"middle", cls:"small", fill:"var(--muted)"});
+    txt(dg, 313, 170, "1 周の倍率 G ＝ マイク × アンプ × スピーカー × 空気", {anchor:"middle", cls:"small"});
+  })();
+  function draw(){
+    var g = val("hwG"); setText("hwGOut", g.toFixed(2));
+    clear(bs);
+    var x0 = 60, x1 = 660, y0 = 24, y1 = 200, AMAX = 3, VHI = 3.4, N = 8;
+    function Y(v){ return y1 - v/VHI*(y1-y0); }
+    var bw = (x1-x0)/(N+1);
+    [0, 1, 2, 3].forEach(function(v){ E("line", {x1:x0, y1:Y(v), x2:x1, y2:Y(v), "class":"gridl"}, bs); txt(bs, x0-8, Y(v), String(v), {anchor:"end", cls:"small"}); });
+    E("line", {x1:x0, y1:y0, x2:x0, y2:y1, "class":"axis"}, bs);
+    E("line", {x1:x0, y1:y1, x2:x1, y2:y1, "class":"axis"}, bs);
+    txt(bs, x0-8, y0-12, "音の大きさ（最初 = 1）", {cls:"small"});
+    var col = g < 0.999 ? "var(--c-tension)" : (g <= 1.001 ? "var(--c-fric)" : "var(--c-applied)");
+    for (var n = 0; n <= N; n++){
+      var a = Math.pow(g, n), capped = a > AMAX, h = Math.min(a, AMAX);
+      var bx = x0 + n*bw + bw*0.2;
+      E("rect", {x:bx, y:Y(h), width:bw*0.6, height:Y(0)-Y(h), fill:col, opacity:.85}, bs);
+      if (capped || Y(h) - 10 < Y(AMAX) + 6) txt(bs, bx + bw*0.3, Y(h)+13, capped ? "上限" : a.toFixed(2), {anchor:"middle", cls:"small", fill:"#fff"}); else txt(bs, bx + bw*0.3, Y(h)-10, a.toFixed(2), {anchor:"middle", cls:"small"});
+      txt(bs, bx + bw*0.3, y1+18, n === 0 ? "最初" : n + " 周", {anchor:"middle", cls:"small"});
+    }
+    E("line", {x1:x0, y1:Y(AMAX), x2:x1, y2:Y(AMAX), stroke:"var(--c-applied)", "stroke-dasharray":"5 4", "stroke-width":1.6}, bs);
+    txt(bs, x1, Y(AMAX)-12, "スピーカーが出せる上限", {anchor:"end", cls:"small", fill:"var(--c-applied)"});
+    var a8 = Math.pow(g, N);
+    setText("hwA8", a8 > AMAX*10 ? a8.toFixed(1) + "（実際は上限で頭打ち）" : a8.toFixed(2));
+    var st = $("#hwState");
+    if (g < 0.999){ st.textContent = "周ごとに小さくなる（止まる）"; st.className = "st-ok"; }
+    else if (g <= 1.001){ st.textContent = "同じ大きさのまま（限界）"; st.className = "st-mid"; }
+    else { st.textContent = "周ごとに大きくなる（ハウリング）"; st.className = "st-bad"; }
+  }
+  bind("hwG", draw); draw();
+})();
+
+/* ============ 図 E: 2自由度制御 ============ */
+(function(){
+  var dg = $("#dfDiag"), gs = $("#dfGraph");
+  var GR = {x0:62, x1:660, y0:24, y1:246, tmax:14, tstep:2, vlo:20, vhi:55, vticks:[20, 30, 40, 50], clip:"dfClip"};
+  var dOn = true;
+  (function(){
+    clear(dg);
+    var Y = 120, YT = 44, R = 8, BH = 40;
+    vtxt(dg, 12, Y+24, "目標 r", 16, "start");
+    wire(dg, [[12, Y], [100-R, Y]]);
+    junction(dg, 44, Y);
+    sumPt(dg, 100, Y, R);
+    sign(dg, 82, Y-12, "＋");
+    sign(dg, 112, Y+30, "−");
+    wire(dg, [[100+R, Y], [134, Y]]);
+    block(dg, 196, Y, 124, BH, "フィードバック");
+    wire(dg, [[258, Y], [300-R, Y]]);
+    sumPt(dg, 300, Y, R);
+    sign(dg, 282, Y-12, "＋");
+    /* フィードフォワードの枝: 目標の線の分岐点から上へ、いつもの位置のブロックを通って、2つ目の加え合わせ点へ上から入る */
+    wireNoArrow(dg, [[44, Y], [44, YT]]);
+    wire(dg, [[44, YT], [134, YT]]);
+    block(dg, 196, YT, 124, BH, "いつもの位置");
+    wire(dg, [[258, YT], [300, YT], [300, Y-R]]);
+    sign(dg, 312, 86, "＋");
+    wire(dg, [[300+R, Y], [346, Y]]);
+    block(dg, 388, Y, 84, BH, "シャワー");
+    wire(dg, [[430, Y], [494-R, Y]]);
+    sumPt(dg, 494, Y, R);
+    sign(dg, 476, Y-12, "＋");
+    wire(dg, [[494, 66], [494, Y-R]]);
+    sign(dg, 506, 90, "＋");
+    txt(dg, 506, 66, "外乱 d", {anchor:"start", cls:"small"});
+    wire(dg, [[494+R, Y], [700, Y]]);
+    txt(dg, 700, Y-16, "温度 y", {anchor:"end", cls:"small"});
+    junction(dg, 610, Y);
+    wire(dg, [[610, Y], [610, 192], [100, 192], [100, Y+R]], {col:"var(--c-tension)"});
+    txt(dg, 355, 212, "温度を測って戻す", {anchor:"middle", cls:"small", fill:"var(--muted)"});
+  })();
+  function draw(){
+    var dd = dOn ? -6 : 0;
+    var fb = simulate({kind:"pi", kp:0.01, ki:0.01, d:dd}), df = simulate({kind:"dof", kp:0.02, ki:0.02, d:dd});
+    clear(gs);
+    var G = tgraph(gs, GR);
+    targetLine(gs, G, GR); if (dOn) dMark(gs, G, GR);
+    curve(gs, G, fb.y, "ln-bad", 5);
+    curve(gs, G, df.y, "ln-ok", 5);
+    var a = t95(fb.y), b = t95(df.y);
+    setText("dfT1", a === null ? "—（届かない）" : a.toFixed(2) + " 秒");
+    setText("dfT2", b === null ? "—（届かない）" : b.toFixed(2) + " 秒");
+    setText("dfE1", mn(40 - fb.y[fb.y.length-1], 2) + " ℃");
+    setText("dfE2", mn(40 - df.y[df.y.length-1], 2) + " ℃");
+  }
+  $("#dfDon").addEventListener("click", function(){ dOn = true; setPressed(["dfDon", "dfDoff"], "dfDon"); draw(); });
+  $("#dfDoff").addEventListener("click", function(){ dOn = false; setPressed(["dfDon", "dfDoff"], "dfDoff"); draw(); });
+  draw();
+})();
+
+/* ============ 練習問題 ============ */
+(function(){
+  var M = function(s){ return '<i class="m">' + s + '</i>'; };
+  function q7svg(){ return ""; }
+  var Q = [
+    {t:"choice", q:"次のうち、フィードフォワード制御（結果を測らずに、前もって操作を決める制御）はどれか。",
+     o:["自動車のクルーズコントロール（速さを測って、アクセルを調整する）", "エアコン（室温を測って、風量を変える）", "電子レンジで 1 分温める", "水槽のヒーターのサーモスタット（水温を測って、オンとオフを切り替える）"], a:2,
+     e:"電子レンジは、「1 分」と前もって決めた時間だけ温めるだけで、温まり具合を測って操作を変えることはしません。ほかの 3 つは、速さ・室温・水温を測って、その結果で操作を変えるので、フィードバック制御です。"},
+    {t:"num", q:"K = 40、d = 0 と思って、目標の温度 40 ℃ にするための、いつもの位置 u はいくつか（前提の式 y = 10 + K u + d を使う）。", unit:"",
+     ans:0.75, tol:0.005,
+     e:'<p>前提の式に、<i class="m">y</i> = 40、<i class="m">K</i> = 40、<i class="m">d</i> = 0 を入れます。40 = 10 + 40 <i class="m">u</i> + 0 なので、<i class="m">u</i> = (40 − 10) / 40 = <b>0.75</b>。蛇口を 4 分の 3 まで開ければ、思ったとおりなら 40 ℃ になります。図 A の「操作を決める」の下の値と同じです。</p>'},
+    {t:"num", q:"実際は K = 38.4 で、冬の水の冷たさで d = −6 ℃ だった。u = 0.75 のままのとき、落ち着いたときの温度は何 ℃ か。", unit:"℃",
+     ans:32.8, tol:0.05,
+     e:'<p><i class="m">y</i> = 10 + 38.4 × 0.75 + (−6) = 10 + 28.8 − 6 = <b>32.8 ℃</b>。目標 40 ℃ とのずれは 7.2 ℃ です。</p><p>このずれは、仕組みのずれ（<i class="m">K</i> が 40 でなく 38.4）による 0.75 × (40 − 38.4) = 1.2 ℃ と、外乱による 6 ℃ の和（1.2 + 6 = 7.2 ℃）です。図 A で <i class="m">K</i> = 38.4、<i class="m">d</i> = −6 に合わせると、同じ値が読めます。</p>'},
+    {t:"num", q:"Q3 の状況（K = 38.4、d = −6 ℃）で、u = 0.75 + 0.05 × (40 − y) と、ずれに比例して直すと、落ち着いたときの温度は何 ℃ か。", unit:"℃",
+     ans:37.53, tol:0.05,
+     e:'<p>落ち着いたとき、<i class="m">y</i> = 10 + 38.4 <i class="m">u</i> − 6、<i class="m">u</i> = 0.75 + 0.05 (40 − <i class="m">y</i>)。<i class="m">u</i> を代入して <i class="m">y</i> について解くと、</p>' +
+       '<div class="eq"><i>y</i> = <span class="frac"><span>10 + 38.4 × 0.75 + 38.4 × 0.05 × 40 − 6</span><span>1 + 38.4 × 0.05</span></span> = <span class="frac"><span>109.6</span><span>2.92</span></span> ≈ <b>37.53 ℃</b></div>' +
+       '<p>ずれは 7.2 ℃ から <b>2.47 ℃</b> に減りました。これは 7.2 / (1 + <i class="m">K</i> <i class="m">K</i><sub>p</sub>) = 7.2 / 2.92 の形です。ただし 0 にはなりません。比例だけでは、このように<b>定常偏差が残ります</b>。積分を入れると 0 に近づきます。</p>' +
+       '<p><i class="m">K</i><sub>p</sub> = 0.05 は、図 C の限界（<i class="m">L</i> = 0.6 秒のとき <i class="m">K</i><sub>p</sub> ≈ 0.099）より小さいので、振動しない値です。図 B で「比例」にして <i class="m">K</i><sub>p</sub> = 0.05 にすると、14 秒の欄が 2.46 ℃（落ち着ききる少し手前の値）となり、式の予想 2.47 ℃ とほぼ一致します。</p>'},
+    {t:"num", q:"遅れの簡単なモデルを考える。温度を見るたびに、ずれ e（目標との差）の g 倍だけ直す。直した結果は、次に見るときまでに温度に出る（1 回直すと、e が e − g·e になる）。g = 2.5、最初のずれ e = +2 ℃ のとき、3 回直したあとのずれは何 ℃ か。", unit:"℃",
+     ans:-6.75, tol:0.01,
+     e:'<p>1 回直すごとに、ずれは <i class="m">e</i>[<i class="m">k</i>+1] = (1 − <i class="m">g</i>) <i class="m">e</i>[<i class="m">k</i>] になります。<i class="m">g</i> = 2.5 なら 1 − <i class="m">g</i> = −1.5。ずれは 2 → −3 → 4.5 → <b>−6.75 ℃</b> と、符号を変えながら大きくなります（直しすぎ）。</p>' +
+       '<p>一般に、0 &lt; <i class="m">g</i> &lt; 1 なら、行き過ぎずに近づく。1 &lt; <i class="m">g</i> &lt; 2 なら、振動しながら収まる。<i class="m">g</i> = 2 なら振動が続く。<i class="m">g</i> &gt; 2 なら大きくなる、という違いが出ます。「見てから直すまでの遅れ」があると、強く直す（<i class="m">g</i> が大きい）ほど振動しやすい、という図 C の話の、いちばん簡単な形です。</p>'},
+    {t:"num", q:"ハウリングで、音が 1 周で 1.6 倍になる。アンプの倍率を今の何倍以下にすれば、ハウリングが止まるか。", unit:"倍",
+     ans:0.625, tol:0.005,
+     e:'<p>アンプの倍率を <i class="m">a</i> 倍にすると、1 周の倍率は 1.6 × <i class="m">a</i> になります。止まるのは、これが 1 以下のとき。1.6 <i class="m">a</i> ≦ 1 より、<i class="m">a</i> ≦ 1 / 1.6 = <b>0.625</b> 倍です。</p><p>1 周の倍率が 1 より小さければ、周ごとに音が小さくなって止まります。マイクをスピーカーから離して、空気を伝わる間の倍率を下げても、同じ効き目があります。図 D で <i class="m">G</i> を 1.6 から 1 に下げると、棒が小さくなる向きに変わります。</p>'},
+    {t:"choice", q:"2自由度制御の「2 つ」とは何か。",
+     o:["温度と水量", "お湯と水", "目標への追いつき方と、外乱やずれを直す強さ", "比例と積分"], a:2,
+     e:"フィードフォワードが目標への追いつきを、フィードバックが外乱やずれの直しを受け持ちます。2 つを別々に決められるので「2自由度」です。比例と積分は、どちらもフィードバックの中の部品です。"}
+  ];
+  var area = $("#quizArea"), N = Q.length;
+  var res = new Array(N);      /* true / false / undefined */
+  var boxes = [];
+
+  /* 数値の読み取り: 全角→半角、カンマを小数点に、前後の空白・単位を許す */
+  function parseNum(s){
+    s = String(s).normalize("NFKC").replace(/[−‐-―ー－]/g, "-").trim();
+    if (!s) return null;
+    s = s.replace(/[\s　]/g, "");
+    if (s.indexOf(".") < 0) s = s.replace(/[,、]/g, "."); else s = s.replace(/[,、]/g, "");
+    var m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))(?:[^\d.\-+]*)$/);
+    if (!m) return NaN;
+    return parseFloat(m[1]);
+  }
+  window.__parseNum = parseNum;
+
+  function updateScore(){
+    var ok = 0, judged = 0;
+    res.forEach(function(r){ if (r !== undefined){ judged++; if (r) ok++; } });
+    $("#quizScore").textContent = N + " 問中 " + ok + " 問正解" + (judged < N ? "（判定ずみ " + judged + " 問）" : "") + (judged === N && ok < N ? "。間違えた問題は、該当する節の図に戻って確かめましょう。" : "") + (ok === N ? "。全問正解です。" : "");
+  }
+  function setVerdict(i, kind, msg){
+    var b = boxes[i];
+    var v = $(".verdict", b.box); v.className = "verdict " + kind; v.textContent = msg;
+    b.box.classList.toggle("is-ok", kind === "ok"); b.box.classList.toggle("is-ng", kind === "ng");
+  }
+  Q.forEach(function(item, i){
+    var box = document.createElement("div"); box.className = "q"; box.setAttribute("data-q", String(i+1));
+    var h = document.createElement("p"); h.className = "qt";
+    h.innerHTML = '<span class="qn">Q' + (i+1) + '</span>'; h.appendChild(document.createTextNode(item.q)); box.appendChild(h);
+    if (item.svg){ var w = document.createElement("div"); w.innerHTML = q7svg(); box.appendChild(w.firstChild); }
+    var labels = ["(a) ", "(b) ", "(c) ", "(d) "];
+    if (item.t === "choice"){
+      item.o.forEach(function(opt, j){
+        var l = document.createElement("label"); l.className = "opt";
+        var r = document.createElement("input"); r.type = "radio"; r.name = "q" + i; r.value = String(j);
+        l.appendChild(r); var sp = document.createElement("span"); sp.textContent = (item.o.length === 3 ? ["① ", "② ", "③ "][j] : labels[j]) + opt; l.appendChild(sp);
+        r.addEventListener("change", function(){ $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); }); });
+        box.appendChild(l);
+      });
+    } else {
+      var nr = document.createElement("div"); nr.className = "numrow";
+      var inp = document.createElement("input"); inp.type = "text"; inp.className = "qin"; inp.setAttribute("inputmode", "decimal"); inp.setAttribute("autocomplete", "off"); inp.setAttribute("aria-label", "Q" + (i+1) + " の答え");
+      nr.appendChild(inp);
+      if (item.unit){ var u = document.createElement("span"); u.textContent = item.unit; nr.appendChild(u); }
+      box.appendChild(nr);
+    }
+    var jr = document.createElement("div"); jr.className = "judgerow";
+    var jb = document.createElement("button"); jb.type = "button"; jb.className = "btn pri judge"; jb.textContent = "判定";
+    var vd = document.createElement("span"); vd.className = "verdict"; vd.setAttribute("aria-live", "polite");
+    jr.appendChild(jb); jr.appendChild(vd); box.appendChild(jr);
+    var det = document.createElement("details"); det.className = "sol";
+    var sm = document.createElement("summary"); sm.textContent = "解説を見る"; det.appendChild(sm);
+    var an = document.createElement("div"); an.className = "ans"; an.innerHTML = '<p><b>' + (item.t === "choice" ? "正解：" + (item.o.length === 3 ? ["①", "②", "③"][item.a] : labels[item.a].trim()) : "正解：" + item.ans + (item.unit ? " " + item.unit : "")) + '</b></p>' + (item.e.charAt(0) === "<" ? item.e : "<p>" + item.e + "</p>"); det.appendChild(an);
+    box.appendChild(det);
+    area.appendChild(box); boxes[i] = {box:box, item:item};
+    jb.addEventListener("click", function(){
+      if (item.t === "choice"){
+        var chk = $("input:checked", box);
+        if (!chk){ setVerdict(i, "warn", "選択肢を選んでください。"); res[i] = undefined; updateScore(); return; }
+        var j = parseInt(chk.value, 10), ok = j === item.a;
+        $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+        chk.parentNode.classList.add(ok ? "correct" : "wrong");
+        res[i] = ok; setVerdict(i, ok ? "ok" : "ng", ok ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      } else {
+        var v = parseNum($(".qin", box).value);
+        if (v === null){ setVerdict(i, "warn", "答えを入力してください。"); res[i] = undefined; updateScore(); return; }
+        if (isNaN(v)){ setVerdict(i, "warn", "数として読み取れませんでした。数字だけ（小数点は . か ,）で入力してください。"); res[i] = undefined; updateScore(); return; }
+        var ok2 = Math.abs(v - item.ans) <= item.tol + 1e-9;
+        res[i] = ok2; setVerdict(i, ok2 ? "ok" : "ng", ok2 ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      }
+      updateScore();
+    });
+    var qin = $(".qin", box);
+    if (qin) qin.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); jb.click(); } });
+  });
+  $("#quizClear").addEventListener("click", function(){
+    boxes.forEach(function(b, i){
+      res[i] = undefined; $$("input", b.box).forEach(function(x){ if (x.type === "radio") x.checked = false; else x.value = ""; });
+      $$("label.opt", b.box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+      setVerdict(i, "", ""); b.box.classList.remove("is-ok", "is-ng"); $("details.sol", b.box).open = false;
+    });
+    updateScore();
+  });
+  updateScore();
+})();
+})();
+</script>
+<script>
+(function(){
+  // Unlock when the release time arrives while the page is open
+  // 開いたまま公開時刻になったら解除する
+  var d = window.__releaseAt - Date.now();
+  if (d > 0 && d < 2147483647) setTimeout(function(){
+    document.documentElement.classList.remove("prerelease");
+    if (window.__showVideo) window.__showVideo();
+  }, d + 1000);
+})();
+</script>
+</body>
+</html>
