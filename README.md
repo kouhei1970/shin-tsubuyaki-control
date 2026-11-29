@@ -5,13 +5,7 @@
 
 公開ページ: https://kouhei1970.github.io/shin-tsubuyaki-control/
 
-## 収録教材
-
-| 回 | テーマ | 動画の公開 |
-|----|--------|------------|
-| 第1回 | 制御って何だろう？ | 2026年11月30日（月）朝7時 |
-| 第2回 | フィードバックの考え方 | 2026年12月3日（木）朝7時 |
-| 第3回 | 現象を式で表す（モデル） | 2026年12月7日（月）朝7時 |
+各回の教材は、動画の公開と同時に公開します。一覧は公開ページ（https://kouhei1970.github.io/shin-tsubuyaki-control/）から。
 
 各回のページ: `https://kouhei1970.github.io/shin-tsubuyaki-control/lessonNNN/`（NNN は回の番号）
 

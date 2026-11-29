@@ -46,8 +46,7 @@ h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
 .card h2{font-size:20px; line-height:1.45; margin:0 0 6px; overflow-wrap:anywhere}
 .card p.goal{margin:0 0 8px; color:var(--muted); font-size:15px; line-height:1.75}
 .card .date{font-size:13px; color:var(--muted); margin:0 0 6px}
-.card.soon{opacity:.6; cursor:default}
-.card.soon:hover,.card.soon:focus-visible{border-color:var(--line); border-left-color:var(--accent)}
+.next{color:var(--muted); font-size:15px; margin:16px 0}
 .card .go{font-size:14px; color:var(--accent)}
 .foot{margin-top:28px; font-size:13px; color:var(--faint)}
 @media (max-width:480px){
@@ -62,8 +61,8 @@ h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
   <h1>新つぶやき制御工学　自習用教材</h1>
   <p class="lead">各回の動画と合わせて使う自習用の教材です。動画の内容を、図を動かしながら自分の手で確かめ、練習問題で理解を確かめます。</p>
   <ul class="list">
-    <li>
-      <a class="card" href="lesson001/" data-release="2026-11-30T07:00:00+09:00">
+    <li data-release="2026-11-30T07:00:00+09:00" data-when-text="2026年11月30日（月）朝7時" hidden>
+      <a class="card" href="lesson001/">
         <p class="no">第1回</p>
         <h2>制御って何だろう？</h2>
         <p class="date">動画と教材の公開　2026年11月30日（月）朝7時</p>
@@ -71,8 +70,8 @@ h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
         <span class="go">教材を開く →</span>
       </a>
     </li>
-    <li>
-      <a class="card" href="lesson002/" data-release="2026-12-03T07:00:00+09:00">
+    <li data-release="2026-12-03T07:00:00+09:00" data-when-text="2026年12月3日（木）朝7時" hidden>
+      <a class="card" href="lesson002/">
         <p class="no">第2回</p>
         <h2>フィードバックの考え方</h2>
         <p class="date">動画と教材の公開　2026年12月3日（木）朝7時</p>
@@ -80,8 +79,8 @@ h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
         <span class="go">教材を開く →</span>
       </a>
     </li>
-    <li>
-      <a class="card" href="lesson003/" data-release="2026-12-07T07:00:00+09:00">
+    <li data-release="2026-12-07T07:00:00+09:00" data-when-text="2026年12月7日（月）朝7時" hidden>
+      <a class="card" href="lesson003/">
         <p class="no">第3回</p>
         <h2>現象を式で表す（モデル）</h2>
         <p class="date">動画と教材の公開　2026年12月7日（月）朝7時</p>
@@ -90,30 +89,37 @@ h1{font-size:30px; line-height:1.35; margin:6px 0 14px; overflow-wrap:anywhere}
       </a>
     </li>
   </ul>
+  <noscript><style>.list li[hidden]{display:block !important}</style></noscript>
+  <p class="next" id="nextRelease" hidden></p>
 </div>
 <script>
 (function(){
-  // Before the release time: unlink the card; restore it at the release time
-  // 公開前はカードのリンクを外し、公開時刻に戻す
-  var cards = document.querySelectorAll("a.card[data-release]");
-  Array.prototype.forEach.call(cards, function(a){
-    var t = Date.parse(a.getAttribute("data-release"));
-    var go = a.querySelector(".go");
-    var goText = go ? go.textContent : "";
-    var d = t - Date.now();
-    if (!(d > 0)) return;
-    a.setAttribute("data-href", a.getAttribute("href"));
-    a.removeAttribute("href");
-    a.setAttribute("aria-disabled", "true");
-    a.classList.add("soon");
-    if (go) go.textContent = "動画と同じ時刻に公開します";
-    if (d < 2147483647) setTimeout(function(){
-      a.setAttribute("href", a.getAttribute("data-href"));
-      a.removeAttribute("aria-disabled");
-      a.classList.remove("soon");
-      if (go) go.textContent = goText;
-    }, d + 1000);
+  // Lessons before the release time are hidden; un-hide them when the time comes
+  // 公開前の回は隠しておき、公開時刻になったら表示する
+  var items = Array.prototype.slice.call(document.querySelectorAll(".list li[data-release]"));
+  var next = document.getElementById("nextRelease");
+  // Show the release time of the earliest hidden lesson, or hide the line
+  // 次に公開する回の日時を表示する（無ければ行ごと隠す）
+  function update(){
+    var best = null, bt = 0;
+    items.forEach(function(li){
+      if (!li.hidden) return;
+      var t = Date.parse(li.getAttribute("data-release"));
+      if (best === null || t < bt) { best = li; bt = t; }
+    });
+    if (best && next) {
+      next.textContent = "次の教材は " + best.getAttribute("data-when-text") + "に公開します。";
+      next.hidden = false;
+    } else if (next) {
+      next.hidden = true;
+    }
+  }
+  items.forEach(function(li){
+    var d = Date.parse(li.getAttribute("data-release")) - Date.now();
+    if (!(d > 0)) { li.hidden = false; return; }
+    if (d < 2147483647) setTimeout(function(){ li.hidden = false; update(); }, d + 1000);
   });
+  update();
 })();
 </script>
 </body>
