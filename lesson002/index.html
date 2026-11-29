@@ -306,6 +306,20 @@ html.prerelease body > :not(.topbar):not(#gate):not(script){display:none !import
 <div class="ytbox" id="ytBox">
 <p class="ytmsg">動画は 2026年12月3日（木）朝7時に YouTube で公開します。</p>
 </div>
+<script>
+(function(){
+  var box = document.getElementById("ytBox");
+  var releaseAt = Date.parse("2026-12-03T07:00:00+09:00");
+  // Swap the notice for the embed (also called by the unlock timer)
+  // 案内を埋め込みに差し替える（公開時刻のタイマーからも呼ぶ）
+  window.__showVideo = function(){
+    box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/4033UFSDCls" title="YouTube video player" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+  };
+  if (Date.now() >= releaseAt) {
+    window.__showVideo();
+  }
+})();
+</script>
     <p class="cap" id="vidCap">先に動画を見てから読み進めてもかまいませんし、読みながら見直してもかまいません。</p>
   </div>
 
