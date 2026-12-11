@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新つぶやき制御工学 第5回｜微分をかけ算に変える（ヘビサイドの発想）</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1f2328; --muted:#5d6570; --faint:#8a929b;
+  --line:#dedad0; --line2:#ebe8e0; --accent:#2c5d7c; --accent-soft:#e7eff4; --accent-ink:#1e4a66;
+  --note:#fbf7ec; --note-line:#e7dcbc; --ok:#2f7a4f; --ok-soft:#e6f2ea; --ng:#a8412f; --ng-soft:#f7e9e5;
+  --c-applied:#b8432f; --c-weight:#2f67a0; --c-normal:#6c4f9e; --c-fric:#a86d12; --c-tension:#23776a;
+  --c-acc:#3c7d2f; --c-vel:#5b6b7a; --ground:#8e8676; --body:#eceae4; --body2:#d9e4ec; --body3:#ecdcd6;
+  --serif:"Times New Roman","STIX Two Math","Cambria Math",serif;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+    --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+    --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+    --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+    --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+  --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+  --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+  --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+  --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16.5px; line-height:1.85; letter-spacing:.02em}
+a{color:var(--accent)}
+/* ---- top bar ---- */
+.topbar{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px}
+.topbar .crumb{font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1}
+.topbar .crumb b{color:var(--ink); font-weight:600}
+.topbar .home{flex:none; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font-size:13px; text-decoration:none; white-space:nowrap}
+.topbar .home:hover{border-color:var(--muted)}
+.iconbtn{border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:8px; height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
+.iconbtn:hover{border-color:var(--accent)}
+.progress{position:absolute; left:0; bottom:-1px; height:2px; background:var(--accent); width:0}
+/* ---- layout ---- */
+.wrap{max-width:1180px; margin:0 auto; padding:0 16px; display:grid; grid-template-columns:230px minmax(0,1fr); gap:44px}
+nav.toc{position:sticky; top:64px; align-self:start; max-height:calc(100vh - 80px); overflow:auto; padding:28px 0 40px; font-size:13.5px; line-height:1.5}
+nav.toc .h{font-size:12px; letter-spacing:.08em; color:var(--faint); margin:0 0 10px}
+nav.toc ol{list-style:none; margin:0; padding:0; counter-reset:none}
+nav.toc li a{display:flex; gap:8px; padding:6px 10px; border-radius:6px; color:var(--muted); text-decoration:none; border-left:2px solid transparent}
+nav.toc li a .n{color:var(--faint); font-variant-numeric:tabular-nums; min-width:1.4em}
+nav.toc li a:hover{background:var(--line2); color:var(--ink)}
+nav.toc li a.on{color:var(--accent-ink); background:var(--accent-soft); border-left-color:var(--accent)}
+main{min-width:0; padding:8px 0 80px}
+.mobile-toc{display:none}
+@media (max-width: 900px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:0}
+  nav.toc{display:none}
+  .mobile-toc{display:block; margin:14px 0 0}
+  .mobile-toc select{width:100%; font:inherit; font-size:14px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink)}
+}
+/* ---- typography ---- */
+section.sec{max-width:760px; padding:40px 0 18px; border-bottom:1px solid var(--line2); scroll-margin-top:60px}
+section.sec:last-of-type{border-bottom:0}
+.sec-head{display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+.sec-no{font-family:var(--serif); font-size:15px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; min-width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; margin-top:4px; flex:none}
+h2{font-size:23px; line-height:1.45; margin:0; font-weight:700; letter-spacing:.03em; flex:1; min-width:12em}
+h3{font-size:17px; margin:30px 0 8px; font-weight:700}
+p{margin:12px 0}
+.meta{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 14px 42px}
+.chip{font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 10px; background:var(--paper)}
+.chip.adv{color:var(--c-fric); border-color:color-mix(in srgb, var(--c-fric) 45%, transparent)}
+.audio-btn{display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; color:var(--accent-ink); background:var(--accent-soft); border:1px solid transparent; border-radius:999px; padding:2px 12px 2px 9px; cursor:pointer}
+.audio-btn:hover{border-color:var(--accent)}
+.audio-btn svg{width:14px; height:14px}
+.audio-btn[hidden]{display:none}
+ul,ol{padding-left:1.4em} li{margin:4px 0}
+strong{font-weight:700}
+.law{background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:14px 18px; margin:16px 0}
+.law .t{font-size:13px; color:var(--accent-ink); font-weight:700; letter-spacing:.06em; margin-bottom:4px}
+.law q{quotes:"「" "」"; font-weight:600}
+.src{font-size:12.5px; color:var(--faint)}
+.note{background:var(--note); border:1px solid var(--note-line); border-radius:6px; padding:12px 16px; margin:16px 0; font-size:15px}
+.note b{color:var(--ink)}
+.problem{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.problem .t{font-weight:700; margin-right:.6em}
+.steps{counter-reset:st; list-style:none; padding:0; margin:14px 0}
+.steps>li{counter-increment:st; position:relative; padding:4px 0 4px 34px; margin:6px 0}
+.steps>li::before{content:counter(st); position:absolute; left:0; top:6px; width:22px; height:22px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:12.5px; display:flex; align-items:center; justify-content:center; font-weight:700}
+.circled{list-style:none; padding:0}
+.circled li{padding-left:1.9em; text-indent:-1.9em}
+table.tbl{border-collapse:collapse; width:100%; font-size:15px; margin:12px 0; background:var(--paper)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+.tbl th{font-size:13px; color:var(--muted); font-weight:600; background:var(--line2)}
+.tblwrap{overflow-x:auto}
+/* ---- math ---- */
+.m{font-family:var(--serif); font-style:italic; font-size:1.08em; letter-spacing:0}
+.mu{font-family:var(--serif); font-style:normal; font-size:1.08em; letter-spacing:0}
+.m sub,.mu sub{font-style:normal; font-size:.72em}
+.eq{font-family:var(--serif); font-size:1.14em; text-align:center; margin:14px 0; padding:4px 3.5em; position:relative; letter-spacing:0; overflow-x:auto}
+.eq i{font-style:italic}
+.eq .no{position:absolute; right:0; top:50%; transform:translateY(-50%); font-family:var(--sans); font-size:13px; color:var(--muted); font-style:normal}
+.eq.boxed span.bx{border:1.5px solid var(--accent); border-radius:4px; padding:3px 12px; display:inline-block}
+.frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 .15em; line-height:1.25}
+.frac>span:first-child{padding:0 .2em}
+.frac>span:last-child{border-top:1px solid currentColor; padding:0 .2em}
+.sqrt{position:relative; display:inline-block; border-top:1px solid currentColor; padding:.2em .12em 0; margin-left:.72em; line-height:1.25}
+.sqrt::before{content:""; position:absolute; right:100%; top:-1px; bottom:-.05em; width:.62em; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
+.jp{font-family:var(--sans); font-style:normal; font-size:.86em}
+/* ---- lab (interactive figure) ---- */
+.lab{background:var(--paper); border:1px solid var(--line); border-radius:10px; margin:22px 0; overflow:hidden}
+.lab-h{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--line2); font-size:13.5px}
+.lab-h b{font-weight:700; letter-spacing:.04em}
+.lab-h .hint{color:var(--faint); font-size:12.5px}
+.lab-body{padding:14px 16px 16px}
+.lab svg{display:block; width:100%; height:auto; overflow:visible}
+.lab svg text{font-family:var(--sans); fill:var(--ink); font-size:14px}
+.lab svg text.v{font-family:var(--serif); font-style:italic; font-size:16px}
+.lab svg text.small{font-size:12px; fill:var(--muted)}
+.row{display:flex; flex-wrap:wrap; gap:16px; align-items:stretch}
+.row>.grow{flex:1 1 300px; min-width:0}
+.controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 22px; margin-top:12px}
+.ctl label{display:flex; align-items:baseline; gap:.2em; font-size:13.5px; color:var(--muted)}
+.ctl label output{margin-left:auto}
+.ctl output{font-family:var(--serif); color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--accent); margin:4px 0 0}
+.btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.btn{font:inherit; font-size:13.5px; padding:6px 14px; border-radius:7px; border:1px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent); border-color:var(--accent); color:var(--paper)}
+.btn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink)}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:12px}
+.readout div{background:var(--line2); border-radius:7px; padding:6px 12px; font-size:13px; color:var(--muted)}
+.readout div span[id]{display:block; font-family:var(--serif); font-size:17px; color:var(--ink); font-variant-numeric:tabular-nums}
+.caption{font-size:14px; color:var(--muted); margin:12px 0 0}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted); margin-top:8px}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* SVG color classes */
+.s-applied{stroke:var(--c-applied); fill:var(--c-applied)} .t-applied{fill:var(--c-applied)!important}
+.s-weight{stroke:var(--c-weight); fill:var(--c-weight)} .t-weight{fill:var(--c-weight)!important}
+.s-normal{stroke:var(--c-normal); fill:var(--c-normal)} .t-normal{fill:var(--c-normal)!important}
+.s-fric{stroke:var(--c-fric); fill:var(--c-fric)} .t-fric{fill:var(--c-fric)!important}
+.s-tension{stroke:var(--c-tension); fill:var(--c-tension)} .t-tension{fill:var(--c-tension)!important}
+.s-acc{stroke:var(--c-acc); fill:var(--c-acc)} .t-acc{fill:var(--c-acc)!important}
+.s-vel{stroke:var(--c-vel); fill:var(--c-vel)} .t-vel{fill:var(--c-vel)!important}
+.ground{stroke:var(--ground); stroke-width:1.6}
+.hatch{stroke:var(--ground); stroke-width:1}
+.bodyfill{fill:var(--body); stroke:var(--ink); stroke-width:1.4}
+.body2{fill:var(--body2); stroke:var(--ink); stroke-width:1.4}
+.body3{fill:var(--body3); stroke:var(--ink); stroke-width:1.4}
+.thin{stroke:var(--muted); stroke-width:1; fill:none}
+.dim{stroke:var(--faint); stroke-width:1; fill:none}
+.gridl{stroke:var(--line2); stroke-width:1}
+.axis{stroke:var(--muted); stroke-width:1.2; fill:none}
+.rope{stroke:var(--ink); stroke-width:2; fill:none}
+.faded{opacity:.22; transition:opacity .35s}
+.dimmed{opacity:.18; transition:opacity .3s}
+.hl{transition:opacity .3s}
+/* ---- think / quiz ---- */
+details.think{border:1px solid var(--line); border-radius:8px; background:var(--paper); margin:18px 0; padding:0}
+details.think summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:15px}
+details.think summary::-webkit-details-marker{display:none}
+details.think summary::before{content:"考えてみよう"; font-size:12px; font-weight:700; color:var(--accent-ink); background:var(--accent-soft); border-radius:4px; padding:1px 8px; margin-right:10px; letter-spacing:.06em}
+details.think summary::after{content:"答えを見る"; float:right; font-size:12.5px; color:var(--faint); font-weight:400}
+details.think[open] summary::after{content:"閉じる"}
+details.think .ans{padding:0 16px 12px; border-top:1px dashed var(--line); font-size:15px}
+.q{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.q .qt{font-weight:600; margin:0 0 8px}
+.q .qt .qn{color:var(--accent); font-family:var(--serif); margin-right:.5em}
+.q label.opt{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border-radius:6px; border:1px solid transparent; cursor:pointer; font-size:15px}
+.q label.opt:hover{background:var(--line2)}
+.q label.opt input{margin-top:.45em; accent-color:var(--accent)}
+.q label.opt.correct{background:var(--ok-soft); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.q label.opt.wrong{background:var(--ng-soft); border-color:color-mix(in srgb, var(--ng) 40%, transparent)}
+.q .fb{display:none; font-size:14.5px; margin-top:8px; padding:8px 12px; border-radius:6px; background:var(--line2)}
+.q .fb.show{display:block}
+.q .fb b.ok{color:var(--ok)} .q .fb b.ng{color:var(--ng)}
+/* ---- course plan ---- */
+.flow{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:18px 0 14px}
+.fl{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--cc); border-radius:6px; padding:8px 10px; font-size:13px; line-height:1.45; display:flex; flex-direction:column; gap:2px; position:relative}
+.fl b{font-size:12px; color:var(--cc); letter-spacing:.04em}
+.fl span{font-weight:600}
+.fl small{color:var(--muted); font-size:11.5px}
+.plan{list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--paper)}
+.plan li{display:grid; grid-template-columns:2.6em 6.4em minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 12px 7px 0; margin:0; border-bottom:1px solid var(--line2); border-left:4px solid var(--cc, transparent); font-size:14.5px; line-height:1.5}
+.plan li:last-child{border-bottom:0}
+.plan .wk{text-align:right; font-family:var(--serif); color:var(--muted); font-variant-numeric:tabular-nums}
+.plan .dt{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.plan .dt.odd{color:var(--c-applied); font-weight:700}
+.plan .tx{font-size:12.5px; color:var(--muted); white-space:nowrap}
+.plan .tp em{font-style:normal; font-size:11.5px; color:var(--paper); background:var(--accent); border-radius:4px; padding:0 7px; margin-left:8px; vertical-align:1px}
+.plan li.now{background:var(--accent-soft)}
+.plan li.now .wk{color:var(--accent-ink); font-weight:700}
+.plan li.exam{--cc:var(--ng); background:var(--ng-soft)}
+.plan li.ret{--cc:var(--faint)}
+.c6{--cc:#2f67a0} .c7{--cc:#6c4f9e} .c8{--cc:#23776a} .c9{--cc:#a86d12} .c10{--cc:#b8432f}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .c6{--cc:#86b3e6} :root:not([data-theme="light"]) .c7{--cc:#b9a3e3} :root:not([data-theme="light"]) .c8{--cc:#6cc7b6} :root:not([data-theme="light"]) .c9{--cc:#e0ad55} :root:not([data-theme="light"]) .c10{--cc:#e98a74} }
+:root[data-theme="dark"] .c6{--cc:#86b3e6} :root[data-theme="dark"] .c7{--cc:#b9a3e3} :root[data-theme="dark"] .c8{--cc:#6cc7b6} :root[data-theme="dark"] .c9{--cc:#e0ad55} :root[data-theme="dark"] .c10{--cc:#e98a74}
+@media (max-width:600px){ .flow{grid-template-columns:1fr 1fr} .fl small{display:none} .plan li{font-size:13.5px; gap:2px 8px; grid-template-columns:2.2em minmax(0,1fr) auto} .plan .dt{grid-column:2; grid-row:1} .plan .tp{grid-column:2 / 4; grid-row:2} .plan .tx{grid-column:3; grid-row:1; text-align:right} .plan .wk{grid-row:1 / 3} }
+/* ---- hero ---- */
+.hero{max-width:760px; padding:44px 0 26px; border-bottom:1px solid var(--line2)}
+.kicker{font-size:13px; letter-spacing:.12em; color:var(--accent-ink); margin:0}
+h1{font-size:34px; line-height:1.35; margin:8px 0 6px; letter-spacing:.04em}
+.hero .sub{color:var(--muted); margin:0 0 20px}
+.goals{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:14px 20px}
+.goals h3{margin:2px 0 6px; font-size:14px; color:var(--accent-ink); letter-spacing:.06em}
+.goals ul{margin:0}
+.howto{font-size:14px; color:var(--muted); margin-top:14px}
+.kbd{font-family:var(--serif)}
+footer{max-width:760px; color:var(--faint); font-size:12.5px; padding:24px 0 40px}
+@media (max-width:600px){
+  body{font-size:16px}
+  h1{font-size:27px}
+  h2{font-size:20px}
+  .meta{margin-left:0}
+  .eq{padding:4px 0 4px 0; text-align:left}
+  .eq .no{position:static; transform:none; display:block; text-align:right}
+}
+/* ---- 新つぶやき制御工学：この教材で足した部分 ---- */
+.lab svg text{font-size:16px}
+.lab svg text.small{font-size:14px}
+.lab svg text.v{font-size:18px}
+.vid{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px; margin:0 0 18px}
+.vid video{display:block; width:100%; max-height:440px; border-radius:6px; background:#111}
+.vid .cap{font-size:13px; color:var(--muted); margin:8px 4px 0}
+.ln{fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round}
+.ln-out{stroke:var(--c-weight)} .ln-tgt{stroke:var(--c-fric)} .ln-bad{stroke:var(--c-applied)} .ln-ok{stroke:var(--c-tension)}
+.ln-ghost{stroke:var(--faint); stroke-width:1.8; stroke-dasharray:5 4; fill:none}
+.fill-ok{fill:var(--c-tension); opacity:.10} .fill-bad{fill:var(--c-applied); opacity:.10}
+.st-ok{color:var(--ok)!important} .st-bad{color:var(--ng)!important} .st-mid{color:var(--c-fric)!important}
+.swatch{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+.btn.sm{padding:4px 10px; font-size:13px}
+.defbox{background:var(--accent-soft); border:2px solid var(--accent); border-radius:10px; padding:16px 22px; margin:18px 0; font-size:18px; font-weight:700; text-align:center; line-height:1.7}
+.tl{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0}
+.tl>div{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:6px; padding:8px 12px; font-size:14px; line-height:1.55}
+.tl b{display:block; font-family:var(--serif); font-size:20px; color:var(--accent-ink)}
+.tl small{color:var(--muted)}
+@media (max-width:600px){ .tl{grid-template-columns:1fr} }
+/* 練習問題 */
+.q .qin{font:inherit; font-size:17px; width:9em; padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); font-family:var(--serif)}
+.q .qin:focus{outline:2px solid var(--accent); border-color:var(--accent)}
+.q .numrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0}
+.q .judgerow{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px}
+.q .verdict{font-weight:700; font-size:15px}
+.q .verdict.ok{color:var(--ok)} .q .verdict.ng{color:var(--ng)} .q .verdict.warn{color:var(--c-fric); font-weight:400}
+.q details.sol{margin-top:10px; border:1px dashed var(--line); border-radius:7px}
+.q details.sol summary{cursor:pointer; padding:7px 14px; font-size:14px; color:var(--accent-ink); font-weight:600}
+.q details.sol .ans{padding:2px 16px 12px; font-size:15px; border-top:1px dashed var(--line)}
+.q.is-ok{border-color:color-mix(in srgb, var(--ok) 55%, transparent)}
+.q.is-ng{border-color:color-mix(in srgb, var(--ng) 55%, transparent)}
+.q svg.qfig{display:block; width:100%; max-width:480px; height:auto; margin:6px 0 10px; background:var(--bg); border-radius:6px}
+.q svg.qfig text{font-family:var(--sans); fill:var(--ink); font-size:13px}
+.score{font-size:16px; font-weight:700; margin:14px 0 4px}
+.stk{display:flex; gap:10px; flex-wrap:nowrap}
+@media (max-width:600px){ .stk{flex-direction:column} .stk svg{flex:none!important; width:100%} }
+.hint2{font-size:13px; color:var(--faint)}
+.lab svg text.small{font-size:14px}
+/* ---- 第3回で足した部分 ---- */
+.d1,.d2{position:relative; display:inline-block; font-style:italic; line-height:1.1}
+.d1::after,.d2::after{content:""; position:absolute; left:50%; top:.06em; width:.1em; height:.1em; border-radius:50%; background:currentColor; margin-left:-.02em}
+.d2::after{margin-left:-.17em; box-shadow:.2em 0 0 currentColor}
+.d1.tl2::after,.d2.tl2::after{top:-.1em}
+.cm{color:var(--c-weight)} .cc{color:var(--c-fric)} .ck{color:var(--c-normal)} .cx{color:var(--c-acc)} .cf{color:var(--c-applied)}
+.eq .row2{display:block; margin:6px 0; overflow-x:auto; white-space:nowrap}
+.eq .lbl{font-family:var(--sans); font-size:12.5px; color:var(--muted); margin-right:1em}
+.mat{display:inline-grid; grid-template-columns:auto auto; gap:2px 14px; padding:2px 10px; margin:0 .3em; border-left:1.5px solid currentColor; border-right:1.5px solid currentColor; border-radius:6px; vertical-align:middle; font-family:var(--serif); text-align:center; font-size:.95em}
+.mat.col1{grid-template-columns:auto}
+table.corr td.sym,table.corr th.sym{font-family:var(--serif)}
+.stepdesc{background:var(--accent-soft); border-radius:8px; padding:10px 14px; font-size:15px; margin-top:12px; min-height:3.2em}
+.q .nm{font-family:var(--serif)}
+.vtitle{display:none}
+/* ---- 第5回で足した部分 ---- */
+.pv{color:var(--c-applied); font-weight:700}
+.bx2{display:inline-block; border:1.5px solid var(--accent); border-radius:4px; padding:3px 12px}
+.eq .row2{margin:10px 0}
+.tl>div{transition:opacity .25s}
+</style>
+<style>
+#gate{display:none}
+html.prerelease #gate{display:block; max-width:720px; margin:64px auto; padding:0 16px; text-align:center; color:var(--ink)}
+html.prerelease body > :not(.topbar):not(#gate):not(script){display:none !important}
+#gate .gno{font-size:14px; letter-spacing:.12em; color:var(--muted); margin:0 0 8px}
+#gate .gtitle{font-size:28px; font-weight:700; line-height:1.45; margin:0 0 24px; overflow-wrap:anywhere}
+#gate .gmsg{font-size:16px; line-height:1.8; margin:0 0 24px}
+#gate .gback{font-size:15px; margin:0}
+</style>
+<script>
+(function(){ var t = Date.parse("2026-12-14T07:00:00+09:00"); window.__releaseAt = t; if (Date.now() < t) document.documentElement.classList.add("prerelease"); })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="in">
+    <a class="home" href="../">← 教材の一覧</a>
+    <div class="crumb"><b>新つぶやき制御工学 第5回</b>　微分をかけ算に変える（ヘビサイドの発想）</div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="表示の明るさを切り替え">明/暗</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+<div id="gate" role="status"><p class="gno">新つぶやき制御工学 第5回</p><p class="gtitle">微分をかけ算に変える（ヘビサイドの発想）</p><p class="gmsg">この教材は、動画と同じ 2026年12月14日（月）朝7時に公開します。</p><p class="gback"><a href="../">← 教材の一覧へ</a></p></div>
+
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <p class="h">目次</p>
+  <ol id="tocList"></ol>
+</nav>
+
+<main>
+<div class="mobile-toc"><select id="tocSelect" aria-label="節へ移動"></select></div>
+
+<div class="hero" id="top">
+  <p class="kicker">新つぶやき制御工学　第5回　自習用教材</p>
+  <h1>微分をかけ算に変える（ヘビサイドの発想）</h1>
+  <p class="sub">微分を 1 つの文字で書くと、微分方程式がふつうの方程式になります。この発想を生んだヘビサイドの話と、その手順を、自分の手で動かして確かめます</p>
+
+  <div class="vid">
+<style>
+.ytbox{position:relative; width:100%; max-width:782px; margin:0 auto; aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:var(--accent-soft); border:1px solid var(--line)}
+.ytbox iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+.ytbox .ytmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; margin:0; color:var(--ink); font-size:16px; line-height:1.8}
+</style>
+<div class="ytbox" id="ytBox">
+<p class="ytmsg">動画は 2026年12月14日（月）朝7時に YouTube で公開します。</p>
+</div>
+<script>
+(function(){
+  var box = document.getElementById("ytBox");
+  var releaseAt = Date.parse("2026-12-14T07:00:00+09:00");
+  // Swap the notice for the embed (also called by the unlock timer)
+  // 案内を埋め込みに差し替える（公開時刻のタイマーからも呼ぶ）
+  window.__showVideo = function(){
+    box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/6BPEE6Pri58" title="YouTube video player" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+  };
+  if (Date.now() >= releaseAt) {
+    window.__showVideo();
+  }
+})();
+</script>
+    <p class="cap" id="vidCap">先に動画を見てから読み進めてもかまいませんし、読みながら見直してもかまいません。</p>
+  </div>
+
+  <div class="goals">
+    <h3>この回の目標</h3>
+    <ul>
+      <li>ヘビサイドが、微分するという操作を 1 つの文字（<i class="m">p</i>）で書いたことと、その文字をふつうの数のように掛けたり割ったりしたことを説明できる</li>
+      <li>おもり・ダンパ・ばねの微分方程式を、<i class="m">p</i> を使って書き直し、<i class="m">x</i> でくくって、割り算の形にできる</li>
+      <li>ヘビサイドの方法が批判されたこと、理屈は 20 世紀になってあとから付き、その土台がラプラス変換であることを言える</li>
+      <li>ヘビサイドの文字は、今では <i class="m">s</i> と書くことを言える</li>
+    </ul>
+  </div>
+  <p class="howto">進め方：各節を「読む → 図を動かす → <b>考えてみよう</b>で確かめる」の順に進め、最後の<b>練習問題</b>（7 問）を自分で解いてください。答えを入れて「判定」を押すと、正解・不正解が出ます。「解説を見る」でいつでも解説を開けます。正答と解説はこのページの中に入っています（成績には関係しません）。</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="sec" id="s01" data-title="夕食を断るでしょうか">
+  <div class="sec-head"><span class="sec-no">1</span><h2>「夕食を断るでしょうか」 ― 動画の問いかけ</h2></div>
+  <div class="meta"><span class="chip">動画 場面 0〜1</span></div>
+  <p>動画は、この問いかけから始まりました。</p>
+  <div class="law"><div class="t">問いかけ</div><q>消化の仕組みを、すっかり理解していないからといって、夕食を断るでしょうか。</q></div>
+  <p>この言葉の主は、次の節に出てくる人物です。第 5 回のお題は、<b>微分をかけ算に変える</b>、ヘビサイドの発想でした。この回でできるようになることは、次の 1 つです。</p>
+  <div class="defbox">微分方程式を見たら、「微分を文字に置き換えれば、ふつうの方程式になる」と言える</div>
+  <p>実際に微分方程式を解く手順は、あとの回で出てきます。この回では、<b>解く前に、式の形をどう変えるか</b>を、手を動かして確かめます。</p>
+  <details class="think"><summary>あなたなら、夕食を断りますか？</summary>
+    <div class="ans"><p>断らない、という人がほとんどだと思います。食べ物が体の中でどう消化されるかを、全部説明できなくても、食べれば元気になることは確かだからです。</p><p>道具も同じです。仕組みの全部がわからなくても、使える場面があります。この言葉が、次の節の人物とどうつながるのかは、第 5 節でもう一度出てきます。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="sec" id="s02" data-title="オリバー・ヘビサイド">
+  <div class="sec-head"><span class="sec-no">2</span><h2>言葉の主は、オリバー・ヘビサイド</h2></div>
+  <div class="meta"><span class="chip">動画 場面 2</span></div>
+  <p>今の言葉の主は、オリバー・ヘビサイド。19 世紀のイギリスの人です。学校は 16 歳まででした。電信（電気で文字の信号を送る通信）の仕事をしながら、あとは自分で学びました。</p>
+  <div class="tl">
+    <div><b>1850 年</b>ロンドン生まれ<br><small>19 世紀のイギリスの人</small></div>
+    <div><b>16 歳まで</b>学校に通う<br><small>それより先は、自分で学ぶ</small></div>
+    <div><b>電信の仕事</b>をしながら学ぶ<br><small>学校を離れたあとは、自分で</small></div>
+  </div>
+  <div class="note"><b>この回で大事なこと</b>　ヘビサイドは、学校は 16 歳まで、あとは自分で学んだ人です。その人が、微分方程式を扱う新しい方法を考えました。次の節から、その方法を見ます。</div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="sec" id="s03" data-title="相手にした微分方程式">
+  <div class="sec-head"><span class="sec-no">3</span><h2>相手にしたのは、微分が 2 回入る方程式</h2></div>
+  <div class="meta"><span class="chip">動画 場面 3</span></div>
+  <p>ヘビサイドが相手にしたのは、電気回路の微分方程式です。第 3 回で見たように、電気回路の式は、おもり・ダンパ・ばねの式と同じ形をしています。そこで、ここでは<b>考え方を見るための簡単な式</b>として、おもりの運動方程式を使います（実際の回路や機械の式は、もう少し複雑になります）。</p>
+  <div class="eq"><i class="m">m</i> <i class="m d2">x</i> + <i class="m">c</i> <i class="m d1">x</i> + <i class="m">k</i> <i class="m">x</i> = <i class="m">f</i><span class="no">(1)</span></div>
+  <ul>
+    <li><i class="m">x</i>：おもりの位置 [m]（下向きが正）。<i class="m d1">x</i> はその変化の速さ（速度）、<i class="m d2">x</i> はさらにその変化の速さ（加速度）。</li>
+    <li><i class="m">m</i>：質量 [kg]　／　<i class="m">c</i>：ダンパの係数 [N·s/m]　／　<i class="m">k</i>：ばね定数 [N/m]　／　<i class="m">f</i>：加える力 [N]（ここでは、時刻 0 から一定）</li>
+  </ul>
+  <p>式の中の <i class="m d2">x</i> は、位置を<b>2 回</b>微分したものです。まともに解くには手間がかかります。まず、この式が確かに成り立っていることを、動かして確かめましょう。</p>
+
+  <h3>図 A　おもりの動きと、式の 3 つの項</h3>
+  <p>おもりは、はじめ止まっていて（<i class="m">x</i> = 0、速度 0）、時刻 0 から力 <i class="m">f</i> = 1 N を加えます。「再生」を押すか、時刻 <i class="m">t</i> のスライダーを動かしてください。下の数値で、<i class="m">m</i> <i class="m d2">x</i> + <i class="m">c</i> <i class="m d1">x</i> + <i class="m">k</i> <i class="m">x</i> が、いつでも <i class="m">f</i> に等しいことが確かめられます。</p>
+  <div class="lab" id="labA">
+    <div class="lab-h"><b>実験　おもりと、同じ形の電気回路</b><span class="hint">m、c、k を動かして、時刻 t を進める</span></div>
+    <div class="lab-body">
+      <svg id="aDev" viewBox="0 0 640 262" role="img" aria-label="左に、天井からばねとダンパでつるしたおもり。右に、コイル・抵抗・コンデンサを電源につないだ直列回路"></svg>
+      <svg id="aGraph" viewBox="0 0 640 336" role="img" aria-label="上は、おもりの位置 x の時間変化。下は、加速度（位置を 2 回微分したもの）の時間変化"></svg>
+      <div class="controls">
+        <div class="ctl"><label><span>質量 <span class="m">m</span></span><output id="aMOut"></output></label><input id="aM" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+        <div class="ctl"><label><span>ダンパ <span class="m">c</span></span><output id="aCOut"></output></label><input id="aC" type="range" min="0" max="5" step="0.05" value="0.4"></div>
+        <div class="ctl"><label><span>ばね <span class="m">k</span></span><output id="aKOut"></output></label><input id="aK" type="range" min="1" max="10" step="0.5" value="4"></div>
+        <div class="ctl"><label><span>時刻 <span class="m">t</span></span><output id="aTOut"></output></label><input id="aT" type="range" min="0" max="9" step="0.05" value="0"></div>
+      </div>
+      <div class="btns"><button class="btn pri" id="aPlay" type="button">再生</button><button class="btn" id="aReset" type="button">最初に戻す</button></div>
+      <div class="readout" aria-live="polite">
+        <div>位置 <i class="m">x</i><span id="aXv"></span></div>
+        <div>速度 <i class="m d1">x</i><span id="aVv"></span></div>
+        <div>加速度 <i class="m d2">x</i><span id="aAv"></span></div>
+        <div><i class="m">m</i> <i class="m d2">x</i><span id="aT1"></span></div>
+        <div><i class="m">c</i> <i class="m d1">x</i><span id="aT2"></span></div>
+        <div><i class="m">k</i> <i class="m">x</i><span id="aT3"></span></div>
+        <div>3 つの和<span id="aSum"></span></div>
+        <div>力 <i class="m">f</i><span id="aF"></span></div>
+      </div>
+      <p class="caption" id="aMsg"></p>
+    </div>
+  </div>
+  <p>右の回路は、おもりの <i class="m">m</i>、<i class="m">c</i>、<i class="m">k</i> に対応するコイル <i class="m">L</i>、抵抗 <i class="m">R</i>、コンデンサ <i class="m">C</i>（<i class="m">k</i> = 1 / <i class="m">C</i>）です。電源の電圧が、力 <i class="m">f</i> にあたります。動かすのはおもり側で、回路側は、同じ形の式になることを示す絵です。</p>
+  <details class="think"><summary>「微分が 2 回」は、図のどこに見えている？</summary>
+    <div class="ans"><p>下のグラフの下段が、位置 <i class="m">x</i> を 2 回微分した加速度 <i class="m d2">x</i> です。上段の <i class="m">x</i> のグラフの<b>傾き</b>が速度で、その傾きがどれだけ急に変わるかが加速度です。<i class="m">x</i> が上に凸の所では <i class="m d2">x</i> は負、下に凸の所では正になります。時刻を動かして確かめてみてください。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="sec" id="s04" data-title="微分を 1 つの文字で書く">
+  <div class="sec-head"><span class="sec-no">4</span><h2>微分を 1 つの文字で書く ― 微分方程式が、ふつうの方程式に</h2></div>
+  <div class="meta"><span class="chip">動画 場面 4</span></div>
+  <p>そこでヘビサイドは、<b>微分するという操作を、1 つの文字（ここでは <i class="m">p</i>）で書きました</b>。そして、その文字を、ふつうの数のように、掛けたり割ったりしたのです。</p>
+  <ul>
+    <li>1 回微分する：<i class="m d1">x</i> を、<i class="m pv">p</i><i class="m">x</i> と書く（微分を表す文字 <i class="m pv">p</i> を、<i class="m">x</i> に 1 回掛ける）。</li>
+    <li>2 回微分する：<i class="m d2">x</i> を、<i class="m pv">p</i><sup>2</sup><i class="m">x</i> と書く（<i class="m pv">p</i> を 2 回掛ける）。</li>
+  </ul>
+  <p>すると、微分方程式が、ふつうの方程式に変わり、割り算ひとつで解けてしまいます。動画と同じ手順を、1 段ずつ進めてみましょう。</p>
+
+  <h3>図 B　式を、1 段ずつ書き換える</h3>
+  <div class="lab" id="labB">
+    <div class="lab-h"><b>実験　微分を <i class="m pv">p</i> に置き換える</b><span class="hint">「次へ」で 1 段ずつ。m、c、k、f も動かせる</span></div>
+    <div class="lab-body">
+      <p class="caption" style="margin:0 0 4px"><i class="m pv">p</i> ＝ 微分する操作</p>
+      <div class="eq" id="bEq" aria-live="polite"></div>
+      <div class="stepdesc" id="bDesc"></div>
+      <div class="btns"><button class="btn pri" id="bNext" type="button">次へ</button><button class="btn" id="bPrev" type="button">戻る</button><button class="btn" id="bReset" type="button">最初から</button><span class="hint2" id="bStepNo" style="align-self:center"></span></div>
+      <svg id="bGraph" viewBox="0 0 640 250" role="img" aria-label="割り算で得た式に対応する、おもりの位置 x の時間変化のグラフ" style="margin-top:14px"></svg>
+      <p class="caption" id="bGCap"></p>
+      <div class="controls">
+        <div class="ctl"><label><span>質量 <span class="m">m</span></span><output id="bMOut"></output></label><input id="bM" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+        <div class="ctl"><label><span>ダンパ <span class="m">c</span></span><output id="bCOut"></output></label><input id="bC" type="range" min="0" max="5" step="0.05" value="0.4"></div>
+        <div class="ctl"><label><span>ばね <span class="m">k</span></span><output id="bKOut"></output></label><input id="bK" type="range" min="1" max="10" step="0.5" value="4"></div>
+        <div class="ctl"><label><span>力 <span class="m">f</span></span><output id="bFOut"></output></label><input id="bF" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+      </div>
+      <div class="btns"><button class="btn" id="bPlay" type="button">揺れを再生</button></div>
+      <div class="readout" aria-live="polite">
+        <div>いまの式（値を入れた形）<span id="bNum" style="font-size:15px"></span></div>
+        <div>つり合いの位置 <i class="m">f</i> / <i class="m">k</i><span id="bFk"></span></div>
+        <div>最大の位置<span id="bMax"></span></div>
+      </div>
+    </div>
+  </div>
+  <p>最後の式 <i class="m">x</i> = <i class="m">f</i> / (<i class="m">m</i><i class="m pv">p</i><sup>2</sup> + <i class="m">c</i><i class="m pv">p</i> + <i class="m">k</i>) は、<i class="m">f</i> を、かっこの中で割った形です。<b>時間の関数としての答え</b>（図のグラフの揺れ）に戻す手順は、あとの回で見ます。ここでは、微分方程式をふつうの方程式に書き換えたところまでが、ヘビサイドの発想です。グラフは、同じ微分方程式を、コンピュータで数値計算して描いています。</p>
+  <div class="note"><b>はじめは止まっているとき</b>　この書き換えは、おもりがはじめ止まっている（<i class="m">x</i> も速度も 0 の）とき、という前提です。はじめの値があるときの扱いは、あとの回で見ます。</div>
+  <details class="think"><summary><i class="m pv">p</i><sup>2</sup><i class="m">x</i> は、<i class="m">x</i> を 2 乗するのと同じ？</summary>
+    <div class="ans"><p>違います。<i class="m pv">p</i><sup>2</sup><i class="m">x</i> は、「微分する」を 2 回行った、という意味です（<i class="m pv">p</i> を 2 回掛けた）。<i class="m">x</i> を 2 乗した <i class="m">x</i><sup>2</sup> とは別のものです。<i class="m pv">p</i> は、数のように並べて書くだけで、<i class="m">x</i> の値を変える文字ではない、と覚えておきましょう。</p></div>
+  </details>
+  <details class="think"><summary>おもりが止まって落ち着いたとき、式はどうなる？</summary>
+    <div class="ans"><p>止まっているので、速度も加速度も 0 です。つまり <i class="m pv">p</i><sup>2</sup><i class="m">x</i> = 0、<i class="m pv">p</i><i class="m">x</i> = 0 で、式に残るのは <i class="m">k</i> <i class="m">x</i> = <i class="m">f</i> だけです。ここから、<i class="m">x</i> = <i class="m">f</i> / <i class="m">k</i> となります。第 3 回の練習問題で、止まったまま落ち着く位置を <i class="m">f</i> / <i class="m">k</i> と求めたのと同じです。図 B の点線が、この位置です。揺れは、この線のまわりで起こっています。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="sec" id="s05" data-title="数学者の批判と、あの言葉">
+  <div class="sec-head"><span class="sec-no">5</span><h2>数学者たちの批判と、冒頭の言葉</h2></div>
+  <div class="meta"><span class="chip">動画 場面 5</span></div>
+  <p>数学者たちは、<b>理屈が通っていない</b>と批判しました。微分を文字にして、ふつうの数のように計算してよい、という保証が、そのころはなかったからです。</p>
+  <p>その答えが、冒頭の言葉です。</p>
+  <div class="law"><div class="t">ヘビサイドの言葉</div>
+    <p style="margin:2px 0"><q>消化の仕組みを、すっかり理解していないからといって、夕食を断るでしょうか。</q></p>
+    <p style="margin:2px 0">結果に満足しているなら、夕食は断らない。</p>
+    <p class="src" style="margin:8px 0 0">原文（英語）：<span lang="en">Shall I refuse my dinner because I do not fully understand the process of digestion? No, not if I am satisfied with the result.</span></p>
+  </div>
+  <p>理屈が全部わかっていなくても、結果が役に立つなら、使う。ヘビサイドは、そう答えました。</p>
+  <details class="think"><summary>この言葉を、図 B に当てはめると？</summary>
+    <div class="ans"><p>図 B では、<i class="m pv">p</i> を使った書き換えで、微分方程式がふつうの方程式になりました。<b>なぜ</b>そうしてよいのかの理屈は、ここまで一度も説明していません。それでも、使えば式が見通しよくなります。ヘビサイドが道具として使った気持ちは、これに近いものです。</p><p>ただし、理屈が要らない、という意味ではありません。次の節で、その理屈があとから付いたことを見ます。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="sec" id="s06" data-title="理屈はあとから付いた">
+  <div class="sec-head"><span class="sec-no">6</span><h2>理屈は、あとから付いた ― 土台はラプラス変換</h2></div>
+  <div class="meta"><span class="chip">動画 場面 6</span></div>
+  <p>理屈は、20 世紀になって、あとから付きました。その土台が、<b>ラプラス変換</b>です。ヘビサイドの文字は、今では <i class="m">s</i> と書きます。</p>
+  <h3>図 C　p が s に変わる</h3>
+  <p>ボタンで、時代を切り替えてみましょう。かっこの中の文字だけが、<i class="m pv">p</i> から <i class="m">s</i> に変わります（かっこの形そのものは、変わりません）。</p>
+  <div class="lab" id="labC">
+    <div class="lab-h"><b>実験　1880 年代と、20 世紀</b><span class="hint">ボタンで切り替える</span></div>
+    <div class="lab-body">
+      <div class="btns" style="margin-top:0"><button class="btn" id="cEra1" type="button" aria-pressed="true">1880 年代（ヘビサイド）</button><button class="btn" id="cEra2" type="button" aria-pressed="false">20 世紀（ラプラス変換）</button></div>
+      <div class="tl" id="cTl">
+        <div id="cCard1"><b>1880 年代</b>ヘビサイド<br><small>微分を文字で書き、ふつうの数のように計算した。理屈が通っていないと批判された</small></div>
+        <div id="cCard2"><b>20 世紀</b>理屈があとから付く<br><small>その土台が、ラプラス変換。文字は、今では s と書く</small></div>
+        <div id="cCard3"><b>次回から</b>ラプラス変換の中身<br><small>定義を 1 つずつ読む（第 6 回）</small></div>
+      </div>
+      <div class="eq" id="cEq" aria-live="polite" style="font-size:1.3em"></div>
+      <p class="caption" id="cMsg"></p>
+    </div>
+  </div>
+  <p>ラプラス変換が何をする計算なのかは、第 6 回から、1 つずつ読んでいきます。この回は、「<b>微分を文字に置き換える</b>」という発想が、ヘビサイドから始まり、今も使われている、というところまでです。</p>
+  <details class="think"><summary>「理屈があとから付く」とは、どういうこと？</summary>
+    <div class="ans"><p>方法が先に使われ、<b>なぜそれでうまくいくのか</b>の説明が、あとから整った、ということです。ヘビサイドは 1880 年代に方法を使い、その理屈は、20 世紀になって、ラプラス変換を土台にして付きました。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="sec" id="s07" data-title="練習問題">
+  <div class="sec-head"><span class="sec-no">7</span><h2>練習問題</h2></div>
+  <div class="meta"><span class="chip">全 7 問</span><span class="chip">選択 4 問・数値 3 問</span></div>
+  <p>自分で解いてみましょう。選択問題は選択肢を選んで、数値問題は数を入力して「判定」を押します。数値は、全角の数字や、小数点の代わりのカンマ（0,75 のように）、前後の空白があっても受け付けます。単位は付けても付けなくてもかまいません。何度でもやり直せます。「解説を見る」で、いつでも解説を開けます。</p>
+  <div class="note"><b>前提</b>　おもり・ダンパ・ばねの式は <i class="m">m</i> <i class="m d2">x</i> + <i class="m">c</i> <i class="m d1">x</i> + <i class="m">k</i> <i class="m">x</i> = <i class="m">f</i>。微分を表す文字 <i class="m pv">p</i> を使うと、<i class="m d1">x</i> は <i class="m pv">p</i><i class="m">x</i>、<i class="m d2">x</i> は <i class="m pv">p</i><sup>2</sup><i class="m">x</i>。はじめは止まっているものとします。</div>
+  <div id="quizArea"></div>
+  <p class="score" id="quizScore" aria-live="polite"></p>
+  <div class="btns"><button class="btn" id="quizClear" type="button">答えをすべてクリア</button></div>
+  <p class="hint2">この練習問題の結果は、成績には関係しません。間違えた問題は、該当する節の図に戻って確かめましょう。</p>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="sec" id="s08" data-title="今日の一言と、まとめ、次回">
+  <div class="sec-head"><span class="sec-no">8</span><h2>今日の一言と、まとめ、次回</h2></div>
+  <div class="meta"><span class="chip">動画 場面 7〜8</span></div>
+  <h3>今日の一言</h3>
+  <div class="defbox">微分方程式は、ふつうの方程式に変えてから解く。</div>
+  <h3>まとめ</h3>
+  <ul>
+    <li><strong>ヘビサイド</strong>：19 世紀のイギリスの人。学校は 16 歳まで。電信の仕事をしながら、あとは自分で学んだ。</li>
+    <li><strong>発想</strong>：微分するという操作を 1 つの文字（<i class="m pv">p</i>）で書き、その文字をふつうの数のように、掛けたり割ったりする。すると、微分方程式が、ふつうの方程式に変わり、割り算ひとつで解ける。</li>
+    <li><strong>書き換えの手順</strong>：<i class="m d2">x</i> → <i class="m pv">p</i><sup>2</sup><i class="m">x</i>、<i class="m d1">x</i> → <i class="m pv">p</i><i class="m">x</i> と置き換える → <i class="m">x</i> でくくる → かっこで割る。</li>
+    <li><strong>批判と言葉</strong>：数学者たちは、理屈が通っていないと批判した。ヘビサイドの答えが、「結果に満足しているなら、夕食は断らない」。</li>
+    <li><strong>理屈</strong>：20 世紀になって、あとから付いた。その土台が、ラプラス変換。ヘビサイドの文字は、今では <i class="m">s</i> と書く。</li>
+  </ul>
+  <div class="note"><b>やってみよう</b>　図 B の式の <i class="m">m</i>、<i class="m">c</i>、<i class="m">k</i> に、自分で好きな数（たとえば 2、6、4）を入れて、(<i class="m">m</i><i class="m pv">p</i><sup>2</sup> + <i class="m">c</i><i class="m pv">p</i> + <i class="m">k</i>) <i class="m">x</i> = <i class="m">f</i> の形に書き直してみましょう。スライダーの値を合わせると、「いまの式（値を入れた形）」と答え合わせができます。<br><b>次回（第 6 回）</b>　ラプラス変換の定義を、1 つずつ読みます。</div>
+</section>
+
+<footer>新つぶやき制御工学 第5回 自習用教材（下書き）　／　図 A・B の初期値：<span class="m">m</span> = 1、<span class="m">c</span> = 0.4、<span class="m">k</span> = 4、<span class="m">f</span> = 1（はじめは止まっている：<span class="m">x</span> = 0、速度 0）　／　回路側（図 A）：<span class="m">L</span> = <span class="m">m</span>、<span class="m">R</span> = <span class="m">c</span>、<span class="m">C</span> = 1 / <span class="m">k</span></footer>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var NS = "http://www.w3.org/2000/svg";
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function E(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg){ while (svg.firstChild) svg.removeChild(svg.firstChild); }
+/* 矢印（先端が (x2,y2)） */
+function arrow(p, x1, y1, x2, y2, cls, w){
+  w = w || 2.4;
+  var g = E("g", {"class": cls}, p);
+  var dx = x2-x1, dy = y2-y1, L = Math.sqrt(dx*dx+dy*dy);
+  if (L < 0.5) return g;
+  var hl = Math.min(10 + w, L), hw = 4 + w*0.9, ux = dx/L, uy = dy/L;
+  var bx = x2 - ux*hl, by = y2 - uy*hl;
+  if (L > hl) E("line", {x1:x1, y1:y1, x2:bx+ux*0.5, y2:by+uy*0.5, "stroke-width":w, "stroke-linecap":"butt"}, g);
+  E("polygon", {points:[x2+","+y2, (bx-uy*hw)+","+(by+ux*hw), (bx+uy*hw)+","+(by-ux*hw)].join(" "), stroke:"none"}, g);
+  return g;
+}
+function txt(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":opt.base||"middle", "class":opt.cls||""}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  if (opt.fill) t.style.setProperty("fill", opt.fill, "important");
+  t.textContent = s; return t;
+}
+/* 記号ラベル: 英字・ギリシャ文字は斜体 */
+function sym(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":"middle", "class":opt.cls||"v"}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  t.textContent = s; return t;
+}
+function pathD(pts){ return pts.map(function(q, i){ return (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(""); }
+function val(id){ return parseFloat(document.getElementById(id).value); }
+function setText(id, s){ document.getElementById(id).textContent = s; }
+function bind(id, fn){ var e = document.getElementById(id); e.addEventListener("input", fn); return e; }
+function mn(x, d){ var s = x.toFixed(d); if (Number(s) === 0) s = (0).toFixed(d); return s.replace("-", "−"); }
+function Anim(step){ this.step = step; this.id = null; }
+Anim.prototype.start = function(){
+  var self = this; this.stop(); var t0 = null;
+  function f(ts){ if (t0 === null) t0 = ts; var more = self.step((ts - t0)/1000); if (more) self.id = requestAnimationFrame(f); else self.id = null; }
+  this.id = requestAnimationFrame(f);
+};
+Anim.prototype.stop = function(){ if (this.id) cancelAnimationFrame(this.id); this.id = null; };
+/* 軸つきのグラフ枠を描く */
+function gridY(svg, x0, x1, ys, labels){
+  ys.forEach(function(y, i){ E("line", {x1:x0, y1:y, x2:x1, y2:y, "class":"gridl"}, svg); txt(svg, x0-8, y, labels[i], {anchor:"end", cls:"small"}); });
+}
+
+/* ---------- 目次・進捗 ---------- */
+var secs = $$("section.sec");
+var tocList = $("#tocList"), tocSel = $("#tocSelect");
+secs.forEach(function(s, i){
+  var li = document.createElement("li");
+  var a = document.createElement("a"); a.href = "#" + s.id;
+  a.innerHTML = '<span class="n">' + (i+1) + '</span><span></span>';
+  a.lastChild.textContent = s.getAttribute("data-title");
+  li.appendChild(a); tocList.appendChild(li);
+  var o = document.createElement("option"); o.value = s.id; o.textContent = (i+1) + ". " + s.getAttribute("data-title"); tocSel.appendChild(o);
+});
+tocSel.addEventListener("change", function(){ document.getElementById(tocSel.value).scrollIntoView(); });
+var tocLinks = $$("#tocList a");
+function onScroll(){
+  var h = document.documentElement;
+  var r = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+  $("#progress").style.width = (r*100).toFixed(1) + "%";
+  var cur = 0;
+  secs.forEach(function(s, i){ if (s.getBoundingClientRect().top < 140) cur = i; });
+  tocLinks.forEach(function(a, i){ a.classList.toggle("on", i === cur); });
+  if (tocSel.selectedIndex !== cur) tocSel.selectedIndex = cur;
+}
+window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+
+/* ---------- 表示テーマ ---------- */
+(function(){
+  var root = document.documentElement, key = "tubuyaki-theme";
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute("data-theme", saved); } catch(e){}
+  $("#themeBtn").addEventListener("click", function(){
+    var dark = root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(key, next); } catch(e){}
+  });
+})();
+/* 動画が読めないとき（ファイルが無いなど）は、その旨を出す */
+(function(){
+  var v = $("#mainVideo"); if (!v) return;
+  v.addEventListener("error", function(){ $("#vidCap").textContent = "動画を読み込めませんでした。公開ページでは YouTube の動画が表示されます。"; });
+})();
+
+
+
+/* ============ 共通の部品（描画・数値） ============ */
+var CM = "var(--c-weight)", CC = "var(--c-fric)", CK = "var(--c-normal)", CX = "var(--c-acc)", CF = "var(--c-applied)";
+var DOT1 = "̇", DOT2 = "̈";
+function g1(v, d){ var s = (+v.toFixed(d === undefined ? 2 : d)).toString(); return s.replace("-", "−"); }
+function dd(sym, n, cls){ return '<i class="d' + n + (cls ? " " + cls : "") + '">' + sym + '</i>'; }
+function poly(p, pts, col, w, dash){
+  return E("polyline", {points:pts.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "), fill:"none", stroke:col || "var(--ink)", "stroke-width":w || 2, "stroke-linejoin":"round", "stroke-linecap":"round", "stroke-dasharray":dash}, p);
+}
+function line(p, x1, y1, x2, y2, col, w, dash){ return E("line", {x1:x1, y1:y1, x2:x2, y2:y2, stroke:col || "var(--ink)", "stroke-width":w || 2, "stroke-linecap":"round", "stroke-dasharray":dash}, p); }
+function springPts(x, y0, y1){
+  var lead = 8, N = 8, amp = 9, pts = [[x, y0], [x, y0 + lead]], h = (y1 - lead) - (y0 + lead);
+  for (var i = 0; i < N; i++) pts.push([x + (i % 2 ? amp : -amp), y0 + lead + (i + 0.5)*h/N]);
+  pts.push([x, y1 - lead], [x, y1]); return pts;
+}
+/* おもり・ダンパ・ばね。天井の下端が ytop。x は下向きが正。戻り値は {mt: おもりの上端, my: 中心, bottom: 下端} */
+function mechPic(p, o){
+  var mt = o.ytop + o.l0 + o.s*o.x, mw = 96, mh = 50, sx = o.ox - 30, dx = o.ox + 30;
+  E("rect", {x:o.ox - 75, y:o.ytop - 8, width:150, height:8, "class":"bodyfill"}, p);
+  poly(p, springPts(sx, o.ytop, mt), CK, 2.2);
+  line(p, dx, o.ytop, dx, o.ytop + o.pl, CC, 2.2);                      /* ダンパ：天井からのロッドと板 */
+  line(p, dx - 9, o.ytop + o.pl, dx + 9, o.ytop + o.pl, CC, 3);
+  poly(p, [[dx - 14, mt - o.cupH], [dx - 14, mt], [dx + 14, mt], [dx + 14, mt - o.cupH]], CC, 2.2);   /* おもり側の筒 */
+  E("rect", {x:o.ox - mw/2, y:mt, width:mw, height:mh, rx:3, "class":"body2"}, p);
+  sym(p, o.ox, mt + mh/2, "m", {anchor:"middle", size:19}).style.setProperty("fill", CM, "important");
+  return {mt:mt, my:mt + mh/2, bottom:mt + mh};
+}
+/* 直列回路（左辺に電源、上にコイル、右に抵抗、下にコンデンサ）。座標を返す */
+function circuitPic(p, o){
+  var x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1, xc = (x0 + x1)/2, yc = (y0 + y1)/2;
+  /* 上：コイル */
+  var d = "M" + (xc - 40) + "," + y0; for (var i = 0; i < 4; i++) d += " a10,10 0 0 1 20,0";
+  poly(p, [[x0, y0], [xc - 40, y0]], "var(--ink)", 2); poly(p, [[xc + 40, y0], [x1, y0]], "var(--ink)", 2);
+  E("path", {d:d, fill:"none", stroke:CM, "stroke-width":2.4, "stroke-linecap":"round"}, p);
+  /* 右：抵抗 */
+  poly(p, [[x1, y0], [x1, yc - 30]], "var(--ink)", 2); poly(p, [[x1, yc + 30], [x1, y1]], "var(--ink)", 2);
+  poly(p, [[x1, yc - 30], [x1 + 9, yc - 24], [x1 - 9, yc - 12], [x1 + 9, yc], [x1 - 9, yc + 12], [x1 + 9, yc + 24], [x1, yc + 30]], CC, 2.4);
+  /* 下：コンデンサ */
+  poly(p, [[x0, y1], [xc - 6, y1]], "var(--ink)", 2); poly(p, [[xc + 6, y1], [x1, y1]], "var(--ink)", 2);
+  var pl1 = line(p, xc - 6, y1 - 16, xc - 6, y1 + 16, CK, 3.4), pl2 = line(p, xc + 6, y1 - 16, xc + 6, y1 + 16, CK, 3.4);
+  /* 左：電源 or ただの導線 */
+  if (o.source){
+    poly(p, [[x0, y0], [x0, yc - 14]], "var(--ink)", 2); poly(p, [[x0, yc + 14], [x0, y1]], "var(--ink)", 2);
+    E("circle", {cx:x0, cy:yc, r:14, fill:"var(--paper)", stroke:CF, "stroke-width":2.4}, p);
+    txt(p, x0 - 30, yc - 12, "＋", {anchor:"middle", size:15}); txt(p, x0 - 30, yc + 14, "−", {anchor:"middle", size:15});
+  } else poly(p, [[x0, y0], [x0, y1]], "var(--ink)", 2);
+  return {xc:xc, yc:yc, pl1:pl1, pl2:pl2};
+}
+
+function plot(svg, g){
+  var x0 = g.x0, x1 = g.x1, y0 = g.y0, y1 = g.y1;
+  function X(t){ return x0 + t/g.tmax*(x1 - x0); }
+  function Y(v){ return y1 - (v - g.vlo)/(g.vhi - g.vlo)*(y1 - y0); }
+  var cp = E("clipPath", {id:g.clip}, svg); E("rect", {x:x0, y:y0 - 4, width:x1 - x0, height:y1 - y0 + 8}, cp);
+  g.vticks.forEach(function(v){ E("line", {x1:x0, y1:Y(v), x2:x1, y2:Y(v), "class":v === 0 ? "axis" : "gridl"}, svg); txt(svg, x0 - 8, Y(v), (g.fmt ? g.fmt(v) : mn(v, 0)), {anchor:"end", cls:"small"}); });
+  E("line", {x1:x0, y1:y0, x2:x0, y2:y1, "class":"axis"}, svg);
+  E("line", {x1:x0, y1:y1, x2:x1, y2:y1, "class":"axis"}, svg);
+  for (var t = 0; t <= g.tmax + 1e-9; t += g.tstep){ E("line", {x1:X(t), y1:y1, x2:X(t), y2:y1 + 5, "class":"axis"}, svg); txt(svg, X(t), y1 + 18, String(Math.round(t)), {anchor:"middle", cls:"small"}); }
+  txt(svg, x1, y1 + 38, "時間 [秒]", {anchor:"end", cls:"small"});
+  txt(svg, x0 - 8, y0 - 12, g.ylabel, {anchor:"start", cls:"small"});
+  return {X:X, Y:Y, clip:g.clip};
+}
+function curveT(svg, G, ts, ys, cls, step, dash, w){
+  var pts = [];
+  for (var i = 0; i < ts.length; i += step) pts.push([G.X(ts[i]), G.Y(ys[i])]);
+  var last = ts.length - 1; if (last % step) pts.push([G.X(ts[last]), G.Y(ys[last])]);
+  var a = {d:pathD(pts), "class":"ln " + cls, "clip-path":"url(#" + G.clip + ")"};
+  if (dash) a["stroke-dasharray"] = dash; if (w) a["stroke-width"] = w;
+  return E("path", a, svg);
+}
+
+/* ============ 共通：RK4（m x'' + c x' + k x = f、x(0)=0、x'(0)=0） ============ */
+function simAll(m, c, k, f, T, dt){
+  var n = Math.round(T/dt), xs = new Float64Array(n + 1), vs = new Float64Array(n + 1), x = 0, v = 0;
+  function a(x, v){ return (f - c*v - k*x)/m; }
+  for (var i = 0; i < n; i++){
+    var k1x = v, k1v = a(x, v), k2x = v + dt/2*k1v, k2v = a(x + dt/2*k1x, v + dt/2*k1v),
+        k3x = v + dt/2*k2v, k3v = a(x + dt/2*k2x, v + dt/2*k2v), k4x = v + dt*k3v, k4v = a(x + dt*k3x, v + dt*k3v);
+    x += dt/6*(k1x + 2*k2x + 2*k3x + k4x); v += dt/6*(k1v + 2*k2v + 2*k3v + k4v); xs[i + 1] = x; vs[i + 1] = v;
+  }
+  return {xs:xs, vs:vs};
+}
+function niceStep(r){ var e = Math.pow(10, Math.floor(Math.log10(r))), f = r/e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10)*e; }
+function axisRange(lo, hi){
+  var span = Math.max(hi - lo, 1e-6), st = niceStep(span/3), ticks = [];
+  for (var v = Math.ceil(lo/st - 1e-9)*st; v <= hi + 1e-9; v += st) ticks.push(Math.abs(v) < 1e-12 ? 0 : v);
+  return {vlo:lo - 0.12*span, vhi:hi + 0.12*span, ticks:ticks, st:st};
+}
+function tfmt(st){ var d = st >= 1 ? 0 : st >= 0.1 ? 1 : st >= 0.01 ? 2 : 3; return function(v){ return mn(v, d); }; }
+function M(s){ return '<i class="m">' + s + '</i>'; }
+function PM(s){ return '<i class="m pv">' + s + '</i>'; }
+
+/* ============ 図 A: おもりの動きと、式の 3 つの項 ============ */
+(function(){
+  var dev = $("#aDev"), gs = $("#aGraph"), TMAX = 9, DT = 0.005, F = 1, cache = null;
+  function compute(){
+    var m = val("aM"), c = val("aC"), k = val("aK"), s = simAll(m, c, k, F, TMAX, DT), n = s.xs.length, ac = new Float64Array(n), i;
+    for (i = 0; i < n; i++){
+      var a = Math.max(i - 1, 0), b = Math.min(i + 1, n - 1);
+      ac[i] = (s.vs[b] - s.vs[a])/((b - a)*DT);               /* 加速度は、速度の変化から数値で求める */
+    }
+    var ts = new Float64Array(n); for (i = 0; i < n; i++) ts[i] = i*DT;
+    var xlo = 0, xhi = 0, alo = 0, ahi = 0;
+    for (i = 0; i < n; i++){ xlo = Math.min(xlo, s.xs[i]); xhi = Math.max(xhi, s.xs[i]); alo = Math.min(alo, ac[i]); ahi = Math.max(ahi, ac[i]); }
+    cache = {m:m, c:c, k:k, ts:ts, xs:s.xs, vs:s.vs, ac:ac, xr:axisRange(xlo, xhi), ar:axisRange(alo, ahi)};
+  }
+  function draw(){
+    var m = cache.m, c = cache.c, k = cache.k, t = val("aT"), i = Math.round(t/DT), x = cache.xs[i], v = cache.vs[i], a = cache.ac[i];
+    setText("aMOut", m.toFixed(1) + " kg"); setText("aCOut", c.toFixed(2)); setText("aKOut", k.toFixed(1)); setText("aTOut", t.toFixed(2) + " 秒");
+    /* 絵：左がおもり、右が回路 */
+    clear(dev);
+    var ox = 130, ytop = 18, S = 24;
+    var mp = mechPic(dev, {ox:ox, ytop:ytop, l0:110, s:S, cupH:76, pl:90, x:x});
+    line(dev, ox - 80, ytop + 110, ox - 56, ytop + 110, "var(--faint)", 1.4, "4 3");
+    txt(dev, ox - 84, ytop + 110, "x = 0", {anchor:"end", cls:"small"});
+    txt(dev, ox, 250, "x = " + mn(x, 2) + " m", {anchor:"middle", fill:CM});
+    var cp = circuitPic(dev, {x0:350, x1:520, y0:60, y1:190, source:true});
+    txt(dev, cp.xc, 26, "L = " + m.toFixed(1) + " H", {anchor:"middle", fill:CM});
+    txt(dev, 540, cp.yc, "R = " + c.toFixed(2) + " Ω", {anchor:"start", fill:CC});
+    txt(dev, cp.xc, 226, "C = " + (1/k).toFixed(3) + " F", {anchor:"middle", fill:CK});
+    txt(dev, 300, cp.yc, "電源 v ↔ 力 f", {anchor:"end", cls:"small"});
+    /* グラフ（上：x、下：加速度） */
+    clear(gs);
+    var G1 = plot(gs, {x0:62, x1:620, y0:26, y1:118, tmax:TMAX, tstep:1, vlo:cache.xr.vlo, vhi:cache.xr.vhi, vticks:cache.xr.ticks, clip:"aClip1", ylabel:"位置 x [m]", fmt:tfmt(cache.xr.st)});
+    curveT(gs, G1, cache.ts, cache.xs, "ln-out", 5, null, 3.4);
+    var G2 = plot(gs, {x0:62, x1:620, y0:200, y1:292, tmax:TMAX, tstep:1, vlo:cache.ar.vlo, vhi:cache.ar.vhi, vticks:cache.ar.ticks, clip:"aClip2", ylabel:"加速度（x を 2 回微分したもの）[m/s²]", fmt:tfmt(cache.ar.st)});
+    curveT(gs, G2, cache.ts, cache.ac, "ln-bad", 5, null, 3.4);
+    line(gs, G1.X(t), 26, G1.X(t), 118, "var(--faint)", 1.2, "4 4");
+    line(gs, G2.X(t), 200, G2.X(t), 292, "var(--faint)", 1.2, "4 4");
+    E("circle", {cx:G1.X(t), cy:G1.Y(x), r:4.6, fill:CM}, gs);
+    E("circle", {cx:G2.X(t), cy:G2.Y(a), r:4.6, fill:CF}, gs);
+    /* 数値 */
+    var t1 = m*a, t2 = c*v, t3 = k*x, sum = t1 + t2 + t3;
+    setText("aXv", mn(x, 3) + " m"); setText("aVv", mn(v, 3) + " m/s"); setText("aAv", mn(a, 3) + " m/s²");
+    setText("aT1", mn(t1, 3)); setText("aT2", mn(t2, 3)); setText("aT3", mn(t3, 3));
+    setText("aSum", mn(sum, 3)); setText("aF", F.toFixed(3) + " N");
+    $("#aMsg").innerHTML = "t = " + t.toFixed(2) + " 秒：" + M("m") + " " + dd("x", 2, "m") + " + " + M("c") + " " + dd("x", 1, "m") + " + " + M("k") + " " + M("x") + " = " + mn(t1, 3) + " + " + mn(t2, 3) + " + " + mn(t3, 3) + " = " + mn(sum, 3) + "。力 " + M("f") + " = 1 と、数値計算の誤差の範囲で一致します（加速度は、速度の変化から数値で求めています）。";
+  }
+  function recompute(){ compute(); draw(); }
+  ["aM", "aC", "aK"].forEach(function(id){ bind(id, recompute); });
+  bind("aT", draw);
+  var anim = new Anim(function(){ return false; });
+  $("#aPlay").addEventListener("click", function(){
+    if (anim.id){ anim.stop(); this.textContent = "再生"; return; }
+    if (val("aT") >= TMAX - 0.01) $("#aT").value = 0;
+    var t0 = val("aT"), self = this; self.textContent = "止める";
+    anim = new Anim(function(sec){ var t = t0 + sec; if (t >= TMAX){ $("#aT").value = TMAX; draw(); self.textContent = "再生"; return false; } $("#aT").value = t; draw(); return true; });
+    anim.start();
+  });
+  $("#aReset").addEventListener("click", function(){ anim.stop(); $("#aPlay").textContent = "再生"; $("#aT").value = 0; draw(); });
+  window.__aSet = function(t){ $("#aT").value = t; draw(); };
+  recompute();
+})();
+
+/* ============ 図 B: p への書き換えと、答えの揺れ ============ */
+(function(){
+  var step = 0, NSTEP = 5, TMAX = 9, DT = 0.005, cache = null, tcur = TMAX, anim = null;
+  var gs = $("#bGraph");
+  function mC(s){ return '<i class="m cm">' + s + '</i>'; }
+  var CMm = '<i class="m cm">m</i>', Cc = '<i class="m cc">c</i>', Ck = '<i class="m ck">k</i>', Cx = '<i class="m cx">x</i>', Cf = '<i class="m cf">f</i>';
+  var Xd1 = '<i class="m d1 cx">x</i>', Xd2 = '<i class="m d2 cx">x</i>';
+  var P1 = PM("p"), P2 = '<i class="m pv">p<sup>2</sup></i>';
+  var DEN = '( ' + CMm + ' ' + P2 + ' + ' + Cc + ' ' + P1 + ' + ' + Ck + ' )';
+  var ROWS = [
+    {lbl:"もとの式（第 3 回のおもりの式）", html:CMm + ' ' + Xd2 + ' + ' + Cc + ' ' + Xd1 + ' + ' + Ck + ' ' + Cx + ' = ' + Cf},
+    {lbl:"2 回微分を、p を 2 回掛けた形に", html:CMm + ' ' + P2 + Cx + ' + ' + Cc + ' ' + Xd1 + ' + ' + Ck + ' ' + Cx + ' = ' + Cf},
+    {lbl:"1 回微分を、p を 1 回掛けた形に", html:CMm + ' ' + P2 + Cx + ' + ' + Cc + ' ' + P1 + Cx + ' + ' + Ck + ' ' + Cx + ' = ' + Cf},
+    {lbl:"x をくくり出す", html:DEN + ' ' + Cx + ' = ' + Cf},
+    {lbl:"両辺を、かっこの中で割る", html:Cx + ' = <span class="frac"><span>' + Cf + '</span><span>' + DEN + '</span></span>'}
+  ];
+  var DESC = [
+    "<b>はじめの式</b>　第 3 回で見た、おもり・ダンパ・ばねの式です。<i class=\"m d2\">x</i>（2 回微分）と <i class=\"m d1\">x</i>（1 回微分）が入っています。",
+    "<b>2 回微分を書き換える</b>　微分を表す文字 " + PM("p") + " を 2 回掛けて、" + Xd2 + " を " + P2 + Cx + " と書きます。",
+    "<b>1 回微分を書き換える</b>　" + Xd1 + " を " + P1 + Cx + " と書きます。これで、微分の記号は式から消えました。",
+    "<b>x でくくる</b>　どの項にも <i class=\"m\">x</i> が掛かっているので、ふつうの数と同じように、<i class=\"m\">x</i> でくくれます（<i class=\"m\">a</i><i class=\"m\">x</i> + <i class=\"m\">b</i><i class=\"m\">x</i> = (<i class=\"m\">a</i> + <i class=\"m\">b</i>)<i class=\"m\">x</i> と同じ）。",
+    "<b>割る</b>　かっこの中を、ふつうの数のように、両辺で割ります。割り算ひとつで、<i class=\"m\">x</i> が求まる形になりました。下のグラフが、この <i class=\"m\">x</i> の時間変化（答えの揺れ）です。"
+  ];
+  function compute(){
+    var m = val("bM"), c = val("bC"), k = val("bK"), f = val("bF"), s = simAll(m, c, k, f, TMAX, DT), n = s.xs.length, ts = new Float64Array(n), i, hi = 0;
+    for (i = 0; i < n; i++){ ts[i] = i*DT; hi = Math.max(hi, s.xs[i]); }
+    cache = {m:m, c:c, k:k, f:f, ts:ts, xs:s.xs, xr:axisRange(0, Math.max(hi, f/k)), max:hi};
+  }
+  function drawEq(){
+    var h = "";
+    for (var i = 0; i <= step; i++){
+      var cur = i === step;
+      h += '<div class="row2" style="' + (cur ? "" : "opacity:.55") + '"><span class="lbl">' + (i + 1) + '　' + ROWS[i].lbl + '</span><br><span' + (cur ? ' class="bx2"' : "") + '>' + ROWS[i].html + '</span></div>';
+    }
+    $("#bEq").innerHTML = h;
+    $("#bDesc").innerHTML = DESC[step];
+    setText("bStepNo", "手順 " + (step + 1) + " / " + NSTEP);
+    $("#bNext").disabled = step >= NSTEP - 1; $("#bPrev").disabled = step <= 0;
+  }
+  function drawGraph(){
+    var m = cache.m, c = cache.c, k = cache.k, f = cache.f, X = cache.xr;
+    clear(gs);
+    var g = E("g", {opacity:step >= NSTEP - 1 ? 1 : 0.3}, gs);
+    var G = plot(g, {x0:62, x1:620, y0:26, y1:200, tmax:TMAX, tstep:1, vlo:X.vlo, vhi:X.vhi, vticks:X.ticks, clip:"bClip", ylabel:"位置 x [m]", fmt:tfmt(X.st)});
+    line(g, 62, G.Y(f/k), 620, G.Y(f/k), "var(--c-tension)", 1.8, "7 5");
+    var ly = G.Y(f/k) + 14 > 195 ? G.Y(f/k) - 14 : G.Y(f/k) + 14;
+    E("rect", {x:490, y:ly - 9, width:128, height:18, rx:3, fill:"var(--paper)", opacity:0.9}, g);
+    txt(g, 614, ly, "f / k = " + g1(f/k, 3), {anchor:"end", cls:"small", fill:"var(--c-tension)"});
+    var n = Math.min(cache.ts.length, Math.round(tcur/DT) + 1), ts = cache.ts.subarray(0, n), xs = cache.xs.subarray(0, n);
+    curveT(g, G, ts, xs, "ln-out", 5, null, 3.4);
+    if (tcur < TMAX - 1e-6) E("circle", {cx:G.X(tcur), cy:G.Y(xs[n - 1]), r:5, fill:CM}, g);
+    setText("bGCap", step >= NSTEP - 1 ? "答えの揺れ。点線は、止まって落ち着いたときの位置 f / k です（ダンパ c が 0 のときは、揺れがその線のまわりで続きます）。" : "最後の式（手順 5）まで進めると、この揺れが答えになります（いまは薄く表示しています）。");
+  }
+  function drawNums(){
+    var m = cache.m, c = cache.c, k = cache.k, f = cache.f;
+    setText("bMOut", m.toFixed(1) + " kg"); setText("bCOut", c.toFixed(2)); setText("bKOut", k.toFixed(1)); setText("bFOut", f.toFixed(1) + " N");
+    $("#bNum").innerHTML = "( " + m.toFixed(1) + " " + PM("p") + "<sup>2</sup> + " + c.toFixed(2) + " " + PM("p") + " + " + k.toFixed(1) + " ) <i class=\"m\">x</i> = " + f.toFixed(1);
+    setText("bFk", g1(f/k, 3) + " m"); setText("bMax", g1(cache.max, 3) + " m");
+  }
+  function redraw(){ drawEq(); drawGraph(); drawNums(); }
+  function recompute(){ compute(); redraw(); }
+  ["bM", "bC", "bK", "bF"].forEach(function(id){ bind(id, recompute); });
+  $("#bNext").addEventListener("click", function(){ if (step < NSTEP - 1){ step++; redraw(); } });
+  $("#bPrev").addEventListener("click", function(){ if (step > 0){ step--; redraw(); } });
+  $("#bReset").addEventListener("click", function(){ step = 0; if (anim) anim.stop(); tcur = TMAX; $("#bPlay").textContent = "揺れを再生"; redraw(); });
+  $("#bPlay").addEventListener("click", function(){
+    var self = this;
+    if (anim && anim.id){ anim.stop(); tcur = TMAX; self.textContent = "揺れを再生"; drawGraph(); return; }
+    if (step < NSTEP - 1){ step = NSTEP - 1; drawEq(); }
+    self.textContent = "止める";
+    anim = new Anim(function(sec){ tcur = Math.min(sec, TMAX); drawGraph(); if (sec >= TMAX){ self.textContent = "揺れを再生"; return false; } return true; });
+    anim.start();
+  });
+  window.__bSet = function(s){ step = s; redraw(); };
+  recompute();
+})();
+
+/* ============ 図 C: p が s に変わる ============ */
+(function(){
+  var era = 1;
+  var B = '<i class="m cm">m</i>', Cc = '<i class="m cc">c</i>', Ck = '<i class="m ck">k</i>';
+  function eq(sym, p2){ return "( " + B + ' <i class="m ' + (p2 ? "" : "pv") + '">' + sym + "<sup>2</sup></i> + " + Cc + ' <i class="m ' + (p2 ? "" : "pv") + '">' + sym + "</i> + " + Ck + " )"; }
+  function draw(){
+    $("#cEq").innerHTML = era === 1 ? eq("p", false) : eq("s", true);
+    $("#cEra1").setAttribute("aria-pressed", era === 1 ? "true" : "false");
+    $("#cEra2").setAttribute("aria-pressed", era === 2 ? "true" : "false");
+    ["cCard1", "cCard2"].forEach(function(id, i){
+      var on = (i + 1) === era, el = $("#" + id);
+      el.style.borderTopColor = on ? "var(--c-applied)" : ""; el.style.background = on ? "var(--accent-soft)" : ""; el.style.opacity = on ? 1 : 0.6;
+    });
+    setText("cMsg", era === 1 ? "ヘビサイドは、微分を表す文字を p と書きました。" : "同じ位置の文字を、今では s と書きます。ラプラス変換が、あとから理屈を与えました。");
+  }
+  $("#cEra1").addEventListener("click", function(){ era = 1; draw(); });
+  $("#cEra2").addEventListener("click", function(){ era = 2; draw(); });
+  draw();
+})();
+
+/* ============ 練習問題 ============ */
+(function(){
+  var X1 = dd("x", 1, "m"), X2 = dd("x", 2, "m"), P = PM("p"), P2 = '<i class="m pv">p<sup>2</sup></i>';
+  var Q = [
+    {t:"choice", q:"ヘビサイドの発想として、動画の内容に合うものはどれか。",
+     o:["微分方程式の答えを、グラフから読み取る", "微分が式に出てこないように、はじめから式を作り直す", "微分するという操作を 1 つの文字で書き、その文字を、ふつうの数のように掛けたり割ったりする", "微分方程式を、1 回ずつ微分して、だんだん小さくしていく"], a:2,
+     e:"微分するという操作を 1 つの文字で書き、その文字を、ふつうの数のように掛けたり割ったりした、というのが動画の説明です。すると微分方程式が、ふつうの方程式に変わり、割り算ひとつで解ける形になります。グラフから読み取る方法や、式を 1 回ずつ微分していく方法は、動画に出てきません。微分が消えるのは、式を作り直したからではなく、微分を文字に置き換えたからです。"},
+    {t:"choice", q:"微分を表す文字 p を使うと、2 回微分した " + X2 + " は、どう書けるか。",
+     o:[P + "x", P2 + "x", "x / " + P2, "2" + P + "x"], a:1,
+     e:"1 回微分 " + X1 + " は " + P + "x（<i class=\"m pv\">p</i> を 1 回掛ける）。2 回微分は、微分を 2 回行うので、<i class=\"m pv\">p</i> を 2 回掛けて " + P2 + "x（= <i class=\"m pv\">p</i>·<i class=\"m pv\">p</i>·<i class=\"m\">x</i>）です。割り算の形（<i class=\"m\">x</i> / <i class=\"m pv\">p</i><sup>2</sup>）や、係数 2 を付けた形ではありません。また、<i class=\"m\">x</i> を 2 乗した形ではなく、<i class=\"m pv\">p</i> が 2 回、という意味です。"},
+    {t:"num", q:"3" + X2 + " + 12" + X1 + " + 9<i class=\"m\">x</i> = <i class=\"m\">f</i> の両辺を、先に 3 で割って、p の式に書き直す。(" + P2 + " + □" + P + " + 3) x = f / 3 の □ に入る数はいくつか。", unit:"",
+     ans:4, tol:0.01,
+     e:'<p>両辺を 3 で割ると、</p><div class="eq">' + X2 + ' + 4 ' + X1 + ' + 3<i>x</i> = <i>f</i> / 3</div><p>となります（12 ÷ 3 = 4、9 ÷ 3 = 3）。</p><p>これを p で書き直します。' + X2 + ' → ' + P2 + '<i class="m">x</i>、' + X1 + ' → ' + P + '<i class="m">x</i> と置き換え、<i class="m">x</i> でくくると、</p><div class="eq">(' + P2 + ' + 4' + P + ' + 3) <i>x</i> = <i>f</i> / 3</div><p>よって □ は <b>4</b>。（3、12、9 のまま書いても、(3<i class="m pv">p</i><sup>2</sup> + 12<i class="m pv">p</i> + 9) <i class="m">x</i> = <i class="m">f</i> で、かっこの中を 3 で割れば同じ形になります。）</p>'},
+    {t:"choice", q:"(4" + P2 + " + 2" + P + " + 8) x = f から、x を求める式として正しいものはどれか。",
+     o:["x = f × (4p² + 2p + 8)", "x = (4p² + 2p + 8) ÷ f", "x = f − (4p² + 2p + 8)", "x = f ÷ (4p² + 2p + 8)"], a:3,
+     e:"かっこの中は、<i class=\"m\">x</i> に掛かっている数のようなものです。ふつうの方程式 <i class=\"m\">a</i><i class=\"m\">x</i> = <i class=\"m\">f</i> から <i class=\"m\">x</i> = <i class=\"m\">f</i> / <i class=\"m\">a</i> を得るのと同じように、両辺をかっこの中で割ります。よって <i class=\"m\">x</i> = <i class=\"m\">f</i> ÷ (4<i class=\"m pv\">p</i><sup>2</sup> + 2<i class=\"m pv\">p</i> + 8)。これが、動画の「割り算ひとつで解けてしまう」の形です。"},
+    {t:"num", q:"x = f / (2" + P2 + " + 3" + P + " + 5) となるおもりの式を、p を使わない微分方程式に直す。2" + X2 + " + □" + X1 + " + 5<i class=\"m\">x</i> = <i class=\"m\">f</i> の □ に入る数はいくつか。", unit:"",
+     ans:3, tol:0.01,
+     e:'<p>書き換えと逆の手順です。まず、両辺にかっこの中を掛けて、</p><div class="eq">(2' + P2 + ' + 3' + P + ' + 5) <i>x</i> = <i>f</i></div><p>かっこを開くと 2' + P2 + '<i class="m">x</i> + 3' + P + '<i class="m">x</i> + 5<i class="m">x</i> = <i class="m">f</i>。' + P2 + '<i class="m">x</i> は 2 回微分 ' + X2 + '、' + P + '<i class="m">x</i> は 1 回微分 ' + X1 + ' なので、</p><div class="eq">2' + X2 + ' + <b>3</b>' + X1 + ' + 5<i>x</i> = <i>f</i></div><p>□ は <b>3</b>。<i class="m pv">p</i> の係数が、そのまま 1 回微分の係数になっています。</p>'},
+    {t:"num", q:"m = 2 kg、c = 1 N·s/m、k = 5 N/m のおもりに、f = 10 N の力を加え続けたところ、おもりは止まったまま落ち着いた。そのときの位置 x は何 m か（下向きを正）。", unit:"m",
+     ans:2, tol:0.01,
+     e:'<p>止まって落ち着いたとき、速度も加速度も 0 です。つまり <i class="m pv">p</i><sup>2</sup><i class="m">x</i> = 0、<i class="m pv">p</i><i class="m">x</i> = 0 で、式に残るのは <i class="m">k</i> <i class="m">x</i> = <i class="m">f</i> だけです。</p><div class="eq">5 <i>x</i> = 10　より　<i>x</i> = 10 / 5 = <b>2 m</b></div><p>つまり <i class="m">x</i> = <i class="m">f</i> / <i class="m">k</i> です。質量 <i class="m">m</i> とダンパ <i class="m">c</i> は、答えに関係しません（第 3 回の練習問題と同じ考え方です）。図 B で <i class="m">m</i> = 2、<i class="m">c</i> = 1、<i class="m">k</i> = 5 にして <i class="m">f</i> = 1 にすると、点線が <i class="m">f</i> / <i class="m">k</i> = 0.2 を指します（図 B の <i class="m">f</i> は 2 N までなので、この問題の 10 N とは別の値です）。</p>'},
+    {t:"choice", q:"ヘビサイドの方法と、そのあとについて、動画の内容に合うものはどれか。",
+     o:["数学者たちに批判されたが、理屈は 20 世紀になってあとから付き、その土台がラプラス変換である", "数学者たちに理屈を先に認められてから、ヘビサイドは方法を使い始めた", "理屈は 19 世紀のうちに付き、土台はラプラス変換ではなかった", "ヘビサイドの文字 p は、今でも p と書く"], a:0,
+     e:"数学者たちは理屈が通っていないと批判しました。理屈は 20 世紀になって、あとから付き、その土台がラプラス変換です。ヘビサイドの文字は、今では <i class=\"m\">s</i> と書きます（だから (d) は誤り）。理屈が先ではなく、方法が先でした。"}
+  ];
+  var area = $("#quizArea"), N = Q.length;
+  var res = new Array(N);
+  var boxes = [];
+
+  /* 数値の読み取り: 全角→半角、カンマを小数点に、前後の空白・単位を許す */
+  function parseNum(s){
+    s = String(s).normalize("NFKC").replace(/[−‐-―ー－]/g, "-").trim();
+    if (!s) return null;
+    s = s.replace(/[\s　]/g, "");
+    if (s.indexOf(".") < 0) s = s.replace(/[,、]/g, "."); else s = s.replace(/[,、]/g, "");
+    var m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))(?:[^\d.\-+/][\s\S]*)?$/);
+    if (!m) return NaN;
+    return parseFloat(m[1]);
+  }
+  window.__parseNum = parseNum;
+
+  function updateScore(){
+    var ok = 0, judged = 0;
+    res.forEach(function(r){ if (r !== undefined){ judged++; if (r) ok++; } });
+    $("#quizScore").textContent = N + " 問中 " + ok + " 問正解" + (judged < N ? "（判定ずみ " + judged + " 問）" : "") + (judged === N && ok < N ? "。間違えた問題は、該当する節の図に戻って確かめましょう。" : "") + (ok === N ? "。全問正解です。" : "");
+  }
+  function setVerdict(i, kind, msg){
+    var b = boxes[i];
+    var v = $(".verdict", b.box); v.className = "verdict " + kind; v.textContent = msg;
+    b.box.classList.toggle("is-ok", kind === "ok"); b.box.classList.toggle("is-ng", kind === "ng");
+  }
+  Q.forEach(function(item, i){
+    var box = document.createElement("div"); box.className = "q"; box.setAttribute("data-q", String(i+1));
+    var h = document.createElement("p"); h.className = "qt";
+    h.innerHTML = '<span class="qn">Q' + (i+1) + '</span>' + item.q; box.appendChild(h);
+    var labels = ["(a) ", "(b) ", "(c) ", "(d) "];
+    if (item.t === "choice"){
+      item.o.forEach(function(opt, j){
+        var l = document.createElement("label"); l.className = "opt";
+        var r = document.createElement("input"); r.type = "radio"; r.name = "q" + i; r.value = String(j);
+        l.appendChild(r); var sp = document.createElement("span"); sp.innerHTML = labels[j] + opt; l.appendChild(sp);
+        r.addEventListener("change", function(){ $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); }); });
+        box.appendChild(l);
+      });
+    } else {
+      var nr = document.createElement("div"); nr.className = "numrow";
+      var inp = document.createElement("input"); inp.type = "text"; inp.className = "qin"; inp.setAttribute("inputmode", "decimal"); inp.setAttribute("autocomplete", "off"); inp.setAttribute("aria-label", "Q" + (i+1) + " の答え");
+      nr.appendChild(inp);
+      if (item.unit){ var u = document.createElement("span"); u.textContent = item.unit; nr.appendChild(u); }
+      box.appendChild(nr);
+    }
+    var jr = document.createElement("div"); jr.className = "judgerow";
+    var jb = document.createElement("button"); jb.type = "button"; jb.className = "btn pri judge"; jb.textContent = "判定";
+    var vd = document.createElement("span"); vd.className = "verdict"; vd.setAttribute("aria-live", "polite");
+    jr.appendChild(jb); jr.appendChild(vd); box.appendChild(jr);
+    var det = document.createElement("details"); det.className = "sol";
+    var sm = document.createElement("summary"); sm.textContent = "解説を見る"; det.appendChild(sm);
+    var an = document.createElement("div"); an.className = "ans"; an.innerHTML = '<p><b>' + (item.t === "choice" ? "正解：" + labels[item.a].trim() : "正解：" + item.ans + (item.unit ? " " + item.unit : "")) + '</b></p>' + (item.e.charAt(0) === "<" ? item.e : "<p>" + item.e + "</p>"); det.appendChild(an);
+    box.appendChild(det);
+    area.appendChild(box); boxes[i] = {box:box, item:item};
+    jb.addEventListener("click", function(){
+      if (item.t === "choice"){
+        var chk = $("input:checked", box);
+        if (!chk){ setVerdict(i, "warn", "選択肢を選んでください。"); res[i] = undefined; updateScore(); return; }
+        var j = parseInt(chk.value, 10), ok = j === item.a;
+        $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+        chk.parentNode.classList.add(ok ? "correct" : "wrong");
+        res[i] = ok; setVerdict(i, ok ? "ok" : "ng", ok ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      } else {
+        var v = parseNum($(".qin", box).value);
+        if (v === null){ setVerdict(i, "warn", "答えを入力してください。"); res[i] = undefined; updateScore(); return; }
+        if (isNaN(v)){ setVerdict(i, "warn", "数として読み取れませんでした。数字だけ（小数点は . か ,）で入力してください。"); res[i] = undefined; updateScore(); return; }
+        var ok2 = Math.abs(v - item.ans) <= item.tol + 1e-9;
+        res[i] = ok2; setVerdict(i, ok2 ? "ok" : "ng", ok2 ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      }
+      updateScore();
+    });
+    var qin = $(".qin", box);
+    if (qin) qin.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); jb.click(); } });
+  });
+  $("#quizClear").addEventListener("click", function(){
+    boxes.forEach(function(b, i){
+      res[i] = undefined; $$("input", b.box).forEach(function(x){ if (x.type === "radio") x.checked = false; else x.value = ""; });
+      $$("label.opt", b.box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+      setVerdict(i, "", ""); b.box.classList.remove("is-ok", "is-ng"); $("details.sol", b.box).open = false;
+    });
+    updateScore();
+  });
+  updateScore();
+})();
+
+})();
+</script>
+<script>
+(function(){
+  // Unlock when the release time arrives while the page is open
+  // 開いたまま公開時刻になったら解除する
+  var d = window.__releaseAt - Date.now();
+  if (d > 0 && d < 2147483647) setTimeout(function(){
+    document.documentElement.classList.remove("prerelease");
+    if (window.__showVideo) window.__showVideo();
+  }, d + 1000);
+})();
+</script>
+</body>
+</html>
