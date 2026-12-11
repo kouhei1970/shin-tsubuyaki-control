@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新つぶやき制御工学 第6回｜ラプラス変換の定義を読む</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1f2328; --muted:#5d6570; --faint:#8a929b;
+  --line:#dedad0; --line2:#ebe8e0; --accent:#2c5d7c; --accent-soft:#e7eff4; --accent-ink:#1e4a66;
+  --note:#fbf7ec; --note-line:#e7dcbc; --ok:#2f7a4f; --ok-soft:#e6f2ea; --ng:#a8412f; --ng-soft:#f7e9e5;
+  --c-applied:#b8432f; --c-weight:#2f67a0; --c-normal:#6c4f9e; --c-fric:#a86d12; --c-tension:#23776a;
+  --c-acc:#3c7d2f; --c-vel:#5b6b7a; --ground:#8e8676; --body:#eceae4; --body2:#d9e4ec; --body3:#ecdcd6;
+  --serif:"Times New Roman","STIX Two Math","Cambria Math",serif;
+  --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+    --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+    --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+    --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+    --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181b; --paper:#1e2125; --ink:#e6e3dc; --muted:#a8aeb5; --faint:#7d848c;
+  --line:#383c42; --line2:#2c3035; --accent:#8db8d4; --accent-soft:#233340; --accent-ink:#b6d3e6;
+  --note:#2a271f; --note-line:#4a4331; --ok:#7cc496; --ok-soft:#1f3328; --ng:#e59a88; --ng-soft:#3a2521;
+  --c-applied:#e98a74; --c-weight:#86b3e6; --c-normal:#b9a3e3; --c-fric:#e0ad55; --c-tension:#6cc7b6;
+  --c-acc:#97cf7f; --c-vel:#a9b6c2; --ground:#8c8577; --body:#33373d; --body2:#2c3a46; --body3:#43332e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16.5px; line-height:1.85; letter-spacing:.02em}
+a{color:var(--accent)}
+/* ---- top bar ---- */
+.topbar{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(6px); border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px}
+.topbar .crumb{font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1}
+.topbar .crumb b{color:var(--ink); font-weight:600}
+.topbar .home{flex:none; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font-size:13px; text-decoration:none; white-space:nowrap}
+.topbar .home:hover{border-color:var(--muted)}
+.iconbtn{border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:8px; height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
+.iconbtn:hover{border-color:var(--accent)}
+.progress{position:absolute; left:0; bottom:-1px; height:2px; background:var(--accent); width:0}
+/* ---- layout ---- */
+.wrap{max-width:1180px; margin:0 auto; padding:0 16px; display:grid; grid-template-columns:230px minmax(0,1fr); gap:44px}
+nav.toc{position:sticky; top:64px; align-self:start; max-height:calc(100vh - 80px); overflow:auto; padding:28px 0 40px; font-size:13.5px; line-height:1.5}
+nav.toc .h{font-size:12px; letter-spacing:.08em; color:var(--faint); margin:0 0 10px}
+nav.toc ol{list-style:none; margin:0; padding:0; counter-reset:none}
+nav.toc li a{display:flex; gap:8px; padding:6px 10px; border-radius:6px; color:var(--muted); text-decoration:none; border-left:2px solid transparent}
+nav.toc li a .n{color:var(--faint); font-variant-numeric:tabular-nums; min-width:1.4em}
+nav.toc li a:hover{background:var(--line2); color:var(--ink)}
+nav.toc li a.on{color:var(--accent-ink); background:var(--accent-soft); border-left-color:var(--accent)}
+main{min-width:0; padding:8px 0 80px}
+.mobile-toc{display:none}
+@media (max-width: 900px){
+  .wrap{grid-template-columns:minmax(0,1fr); gap:0}
+  nav.toc{display:none}
+  .mobile-toc{display:block; margin:14px 0 0}
+  .mobile-toc select{width:100%; font:inherit; font-size:14px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink)}
+}
+/* ---- typography ---- */
+section.sec{max-width:760px; padding:40px 0 18px; border-bottom:1px solid var(--line2); scroll-margin-top:60px}
+section.sec:last-of-type{border-bottom:0}
+.sec-head{display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+.sec-no{font-family:var(--serif); font-size:15px; color:var(--accent); border:1px solid var(--accent); border-radius:999px; min-width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; margin-top:4px; flex:none}
+h2{font-size:23px; line-height:1.45; margin:0; font-weight:700; letter-spacing:.03em; flex:1; min-width:12em}
+h3{font-size:17px; margin:30px 0 8px; font-weight:700}
+p{margin:12px 0}
+.meta{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 14px 42px}
+.chip{font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 10px; background:var(--paper)}
+.chip.adv{color:var(--c-fric); border-color:color-mix(in srgb, var(--c-fric) 45%, transparent)}
+.audio-btn{display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; color:var(--accent-ink); background:var(--accent-soft); border:1px solid transparent; border-radius:999px; padding:2px 12px 2px 9px; cursor:pointer}
+.audio-btn:hover{border-color:var(--accent)}
+.audio-btn svg{width:14px; height:14px}
+.audio-btn[hidden]{display:none}
+ul,ol{padding-left:1.4em} li{margin:4px 0}
+strong{font-weight:700}
+.law{background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; padding:14px 18px; margin:16px 0}
+.law .t{font-size:13px; color:var(--accent-ink); font-weight:700; letter-spacing:.06em; margin-bottom:4px}
+.law q{quotes:"「" "」"; font-weight:600}
+.src{font-size:12.5px; color:var(--faint)}
+.note{background:var(--note); border:1px solid var(--note-line); border-radius:6px; padding:12px 16px; margin:16px 0; font-size:15px}
+.note b{color:var(--ink)}
+.problem{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.problem .t{font-weight:700; margin-right:.6em}
+.steps{counter-reset:st; list-style:none; padding:0; margin:14px 0}
+.steps>li{counter-increment:st; position:relative; padding:4px 0 4px 34px; margin:6px 0}
+.steps>li::before{content:counter(st); position:absolute; left:0; top:6px; width:22px; height:22px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:12.5px; display:flex; align-items:center; justify-content:center; font-weight:700}
+.circled{list-style:none; padding:0}
+.circled li{padding-left:1.9em; text-indent:-1.9em}
+table.tbl{border-collapse:collapse; width:100%; font-size:15px; margin:12px 0; background:var(--paper)}
+.tbl th,.tbl td{border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+.tbl th{font-size:13px; color:var(--muted); font-weight:600; background:var(--line2)}
+.tblwrap{overflow-x:auto}
+/* ---- math ---- */
+.m{font-family:var(--serif); font-style:italic; font-size:1.08em; letter-spacing:0}
+.mu{font-family:var(--serif); font-style:normal; font-size:1.08em; letter-spacing:0}
+.m sub,.mu sub{font-style:normal; font-size:.72em}
+.eq{font-family:var(--serif); font-size:1.14em; text-align:center; margin:14px 0; padding:4px 3.5em; position:relative; letter-spacing:0; overflow-x:auto}
+.eq i{font-style:italic}
+.eq .no{position:absolute; right:0; top:50%; transform:translateY(-50%); font-family:var(--sans); font-size:13px; color:var(--muted); font-style:normal}
+.eq.boxed span.bx{border:1.5px solid var(--accent); border-radius:4px; padding:3px 12px; display:inline-block}
+.frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 .15em; line-height:1.25}
+.frac>span:first-child{padding:0 .2em}
+.frac>span:last-child{border-top:1px solid currentColor; padding:0 .2em}
+.sqrt{position:relative; display:inline-block; border-top:1px solid currentColor; padding:.2em .12em 0; margin-left:.72em; line-height:1.25}
+.sqrt::before{content:""; position:absolute; right:100%; top:-1px; bottom:-.05em; width:.62em; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 30' preserveAspectRatio='none'%3E%3Cpath d='M0.6 19 L3 17.2 L6.2 29 L9.6 0.6' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%}
+.jp{font-family:var(--sans); font-style:normal; font-size:.86em}
+/* ---- lab (interactive figure) ---- */
+.lab{background:var(--paper); border:1px solid var(--line); border-radius:10px; margin:22px 0; overflow:hidden}
+.lab-h{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--line2); font-size:13.5px}
+.lab-h b{font-weight:700; letter-spacing:.04em}
+.lab-h .hint{color:var(--faint); font-size:12.5px}
+.lab-body{padding:14px 16px 16px}
+.lab svg{display:block; width:100%; height:auto; overflow:visible}
+.lab svg text{font-family:var(--sans); fill:var(--ink); font-size:14px}
+.lab svg text.v{font-family:var(--serif); font-style:italic; font-size:16px}
+.lab svg text.small{font-size:12px; fill:var(--muted)}
+.row{display:flex; flex-wrap:wrap; gap:16px; align-items:stretch}
+.row>.grow{flex:1 1 300px; min-width:0}
+.controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 22px; margin-top:12px}
+.ctl label{display:flex; align-items:baseline; gap:.2em; font-size:13.5px; color:var(--muted)}
+.ctl label output{margin-left:auto}
+.ctl output{font-family:var(--serif); color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--accent); margin:4px 0 0}
+.btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.btn{font:inherit; font-size:13.5px; padding:6px 14px; border-radius:7px; border:1px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent); border-color:var(--accent); color:var(--paper)}
+.btn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink)}
+.readout{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:12px}
+.readout div{background:var(--line2); border-radius:7px; padding:6px 12px; font-size:13px; color:var(--muted)}
+.readout div span[id]{display:block; font-family:var(--serif); font-size:17px; color:var(--ink); font-variant-numeric:tabular-nums}
+.caption{font-size:14px; color:var(--muted); margin:12px 0 0}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted); margin-top:8px}
+.legend i{display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+/* SVG color classes */
+.s-applied{stroke:var(--c-applied); fill:var(--c-applied)} .t-applied{fill:var(--c-applied)!important}
+.s-weight{stroke:var(--c-weight); fill:var(--c-weight)} .t-weight{fill:var(--c-weight)!important}
+.s-normal{stroke:var(--c-normal); fill:var(--c-normal)} .t-normal{fill:var(--c-normal)!important}
+.s-fric{stroke:var(--c-fric); fill:var(--c-fric)} .t-fric{fill:var(--c-fric)!important}
+.s-tension{stroke:var(--c-tension); fill:var(--c-tension)} .t-tension{fill:var(--c-tension)!important}
+.s-acc{stroke:var(--c-acc); fill:var(--c-acc)} .t-acc{fill:var(--c-acc)!important}
+.s-vel{stroke:var(--c-vel); fill:var(--c-vel)} .t-vel{fill:var(--c-vel)!important}
+.ground{stroke:var(--ground); stroke-width:1.6}
+.hatch{stroke:var(--ground); stroke-width:1}
+.bodyfill{fill:var(--body); stroke:var(--ink); stroke-width:1.4}
+.body2{fill:var(--body2); stroke:var(--ink); stroke-width:1.4}
+.body3{fill:var(--body3); stroke:var(--ink); stroke-width:1.4}
+.thin{stroke:var(--muted); stroke-width:1; fill:none}
+.dim{stroke:var(--faint); stroke-width:1; fill:none}
+.gridl{stroke:var(--line2); stroke-width:1}
+.axis{stroke:var(--muted); stroke-width:1.2; fill:none}
+.rope{stroke:var(--ink); stroke-width:2; fill:none}
+.faded{opacity:.22; transition:opacity .35s}
+.dimmed{opacity:.18; transition:opacity .3s}
+.hl{transition:opacity .3s}
+/* ---- think / quiz ---- */
+details.think{border:1px solid var(--line); border-radius:8px; background:var(--paper); margin:18px 0; padding:0}
+details.think summary{cursor:pointer; list-style:none; padding:10px 16px; font-weight:600; font-size:15px}
+details.think summary::-webkit-details-marker{display:none}
+details.think summary::before{content:"考えてみよう"; font-size:12px; font-weight:700; color:var(--accent-ink); background:var(--accent-soft); border-radius:4px; padding:1px 8px; margin-right:10px; letter-spacing:.06em}
+details.think summary::after{content:"答えを見る"; float:right; font-size:12.5px; color:var(--faint); font-weight:400}
+details.think[open] summary::after{content:"閉じる"}
+details.think .ans{padding:0 16px 12px; border-top:1px dashed var(--line); font-size:15px}
+.q{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:16px 0}
+.q .qt{font-weight:600; margin:0 0 8px}
+.q .qt .qn{color:var(--accent); font-family:var(--serif); margin-right:.5em}
+.q label.opt{display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border-radius:6px; border:1px solid transparent; cursor:pointer; font-size:15px}
+.q label.opt:hover{background:var(--line2)}
+.q label.opt input{margin-top:.45em; accent-color:var(--accent)}
+.q label.opt.correct{background:var(--ok-soft); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.q label.opt.wrong{background:var(--ng-soft); border-color:color-mix(in srgb, var(--ng) 40%, transparent)}
+.q .fb{display:none; font-size:14.5px; margin-top:8px; padding:8px 12px; border-radius:6px; background:var(--line2)}
+.q .fb.show{display:block}
+.q .fb b.ok{color:var(--ok)} .q .fb b.ng{color:var(--ng)}
+/* ---- course plan ---- */
+.flow{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:18px 0 14px}
+.fl{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--cc); border-radius:6px; padding:8px 10px; font-size:13px; line-height:1.45; display:flex; flex-direction:column; gap:2px; position:relative}
+.fl b{font-size:12px; color:var(--cc); letter-spacing:.04em}
+.fl span{font-weight:600}
+.fl small{color:var(--muted); font-size:11.5px}
+.plan{list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--paper)}
+.plan li{display:grid; grid-template-columns:2.6em 6.4em minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 12px 7px 0; margin:0; border-bottom:1px solid var(--line2); border-left:4px solid var(--cc, transparent); font-size:14.5px; line-height:1.5}
+.plan li:last-child{border-bottom:0}
+.plan .wk{text-align:right; font-family:var(--serif); color:var(--muted); font-variant-numeric:tabular-nums}
+.plan .dt{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+.plan .dt.odd{color:var(--c-applied); font-weight:700}
+.plan .tx{font-size:12.5px; color:var(--muted); white-space:nowrap}
+.plan .tp em{font-style:normal; font-size:11.5px; color:var(--paper); background:var(--accent); border-radius:4px; padding:0 7px; margin-left:8px; vertical-align:1px}
+.plan li.now{background:var(--accent-soft)}
+.plan li.now .wk{color:var(--accent-ink); font-weight:700}
+.plan li.exam{--cc:var(--ng); background:var(--ng-soft)}
+.plan li.ret{--cc:var(--faint)}
+.c6{--cc:#2f67a0} .c7{--cc:#6c4f9e} .c8{--cc:#23776a} .c9{--cc:#a86d12} .c10{--cc:#b8432f}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .c6{--cc:#86b3e6} :root:not([data-theme="light"]) .c7{--cc:#b9a3e3} :root:not([data-theme="light"]) .c8{--cc:#6cc7b6} :root:not([data-theme="light"]) .c9{--cc:#e0ad55} :root:not([data-theme="light"]) .c10{--cc:#e98a74} }
+:root[data-theme="dark"] .c6{--cc:#86b3e6} :root[data-theme="dark"] .c7{--cc:#b9a3e3} :root[data-theme="dark"] .c8{--cc:#6cc7b6} :root[data-theme="dark"] .c9{--cc:#e0ad55} :root[data-theme="dark"] .c10{--cc:#e98a74}
+@media (max-width:600px){ .flow{grid-template-columns:1fr 1fr} .fl small{display:none} .plan li{font-size:13.5px; gap:2px 8px; grid-template-columns:2.2em minmax(0,1fr) auto} .plan .dt{grid-column:2; grid-row:1} .plan .tp{grid-column:2 / 4; grid-row:2} .plan .tx{grid-column:3; grid-row:1; text-align:right} .plan .wk{grid-row:1 / 3} }
+/* ---- hero ---- */
+.hero{max-width:760px; padding:44px 0 26px; border-bottom:1px solid var(--line2)}
+.kicker{font-size:13px; letter-spacing:.12em; color:var(--accent-ink); margin:0}
+h1{font-size:34px; line-height:1.35; margin:8px 0 6px; letter-spacing:.04em}
+.hero .sub{color:var(--muted); margin:0 0 20px}
+.goals{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:14px 20px}
+.goals h3{margin:2px 0 6px; font-size:14px; color:var(--accent-ink); letter-spacing:.06em}
+.goals ul{margin:0}
+.howto{font-size:14px; color:var(--muted); margin-top:14px}
+.kbd{font-family:var(--serif)}
+footer{max-width:760px; color:var(--faint); font-size:12.5px; padding:24px 0 40px}
+@media (max-width:600px){
+  body{font-size:16px}
+  h1{font-size:27px}
+  h2{font-size:20px}
+  .meta{margin-left:0}
+  .eq{padding:4px 0 4px 0; text-align:left}
+  .eq .no{position:static; transform:none; display:block; text-align:right}
+}
+/* ---- 新つぶやき制御工学：この教材で足した部分 ---- */
+.lab svg text{font-size:16px}
+.lab svg text.small{font-size:14px}
+.lab svg text.v{font-size:18px}
+.vid{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px; margin:0 0 18px}
+.vid video{display:block; width:100%; max-height:440px; border-radius:6px; background:#111}
+.vid .cap{font-size:13px; color:var(--muted); margin:8px 4px 0}
+.ln{fill:none; stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round}
+.ln-out{stroke:var(--c-weight)} .ln-tgt{stroke:var(--c-fric)} .ln-bad{stroke:var(--c-applied)} .ln-ok{stroke:var(--c-tension)}
+.ln-ghost{stroke:var(--faint); stroke-width:1.8; stroke-dasharray:5 4; fill:none}
+.fill-ok{fill:var(--c-tension); opacity:.10} .fill-bad{fill:var(--c-applied); opacity:.10}
+.st-ok{color:var(--ok)!important} .st-bad{color:var(--ng)!important} .st-mid{color:var(--c-fric)!important}
+.swatch{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+.btn.sm{padding:4px 10px; font-size:13px}
+.defbox{background:var(--accent-soft); border:2px solid var(--accent); border-radius:10px; padding:16px 22px; margin:18px 0; font-size:18px; font-weight:700; text-align:center; line-height:1.7}
+.tl{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0}
+.tl>div{background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:6px; padding:8px 12px; font-size:14px; line-height:1.55}
+.tl b{display:block; font-family:var(--serif); font-size:20px; color:var(--accent-ink)}
+.tl small{color:var(--muted)}
+@media (max-width:600px){ .tl{grid-template-columns:1fr} }
+/* 練習問題 */
+.q .qin{font:inherit; font-size:17px; width:9em; padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); font-family:var(--serif)}
+.q .qin:focus{outline:2px solid var(--accent); border-color:var(--accent)}
+.q .numrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0}
+.q .judgerow{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px}
+.q .verdict{font-weight:700; font-size:15px}
+.q .verdict.ok{color:var(--ok)} .q .verdict.ng{color:var(--ng)} .q .verdict.warn{color:var(--c-fric); font-weight:400}
+.q details.sol{margin-top:10px; border:1px dashed var(--line); border-radius:7px}
+.q details.sol summary{cursor:pointer; padding:7px 14px; font-size:14px; color:var(--accent-ink); font-weight:600}
+.q details.sol .ans{padding:2px 16px 12px; font-size:15px; border-top:1px dashed var(--line)}
+.q.is-ok{border-color:color-mix(in srgb, var(--ok) 55%, transparent)}
+.q.is-ng{border-color:color-mix(in srgb, var(--ng) 55%, transparent)}
+.q svg.qfig{display:block; width:100%; max-width:480px; height:auto; margin:6px 0 10px; background:var(--bg); border-radius:6px}
+.q svg.qfig text{font-family:var(--sans); fill:var(--ink); font-size:13px}
+.score{font-size:16px; font-weight:700; margin:14px 0 4px}
+.stk{display:flex; gap:10px; flex-wrap:nowrap}
+@media (max-width:600px){ .stk{flex-direction:column} .stk svg{flex:none!important; width:100%} }
+.hint2{font-size:13px; color:var(--faint)}
+.lab svg text.small{font-size:14px}
+/* ---- 第6回で足した部分 ---- */
+:root{ --c-f:#1f77b4; --c-w:#c2416b; --c-int:#a87a00; --c-prod:#2b2f36; --fill-int:rgba(212,160,10,.30); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --c-f:#8fd3f4; --c-w:#f4a6a6; --c-int:#ecdf7a; --c-prod:#e6e3dc; --fill-int:rgba(236,223,122,.28); } }
+:root[data-theme="dark"]{ --c-f:#8fd3f4; --c-w:#f4a6a6; --c-int:#ecdf7a; --c-prod:#e6e3dc; --fill-int:rgba(236,223,122,.28); }
+.pf{color:var(--c-f)} .pw{color:var(--c-w)} .pi{color:var(--c-int)}
+.defeq{font-family:var(--serif); font-size:30px; line-height:1.2; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 10px; margin:6px 0 2px; letter-spacing:0}
+.defeq .part{display:inline-flex; align-items:center; padding:4px 8px; border-radius:8px; border:2px solid transparent; transition:opacity .25s, border-color .25s, background .25s}
+.defeq .part.sel{border-color:currentColor; background:color-mix(in srgb, currentColor 10%, transparent)}
+.defeq.has-sel .part:not(.sel){opacity:.28}
+.defeq .part i{font-style:italic}
+.defeq sup{font-size:.58em; line-height:0; position:relative; top:-.55em; vertical-align:baseline}
+.intw{display:inline-flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; margin-right:6px}
+.intw .lim{font-size:.5em; line-height:1}
+.intw .isg{font-size:1.5em; line-height:1.1; font-style:normal}
+.defeq .plain{padding:4px 2px}
+.ptn{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0 4px}
+.ptn .btn{font-size:14px}
+.pdesc{background:var(--accent-soft); border-radius:8px; padding:10px 14px; font-size:15px; margin-top:12px; min-height:4.6em}
+.lab svg .axl{font-family:var(--serif); font-style:italic; font-size:15px; fill:var(--muted)}
+.lab svg .tk{font-size:12.5px; fill:var(--muted); font-family:var(--serif)}
+.cf-f{fill:none; stroke:var(--c-f); stroke-width:2.6; stroke-linejoin:round}
+.cf-w{fill:none; stroke:var(--c-w); stroke-width:2.6; stroke-linejoin:round}
+.cf-p{fill:none; stroke:var(--c-prod); stroke-width:2.6; stroke-linejoin:round}
+.cf-g{fill:none; stroke:var(--faint); stroke-width:1.8; stroke-dasharray:5 4}
+.farea{fill:var(--fill-int); stroke:none}
+.sw{display:inline-block; width:18px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+.seg{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; align-items:center}
+.seg .lbl{font-size:13px; color:var(--muted); margin-right:4px}
+.pair{display:flex; flex-wrap:wrap; gap:10px}
+.pair>.col{flex:1 1 300px; min-width:0}
+.pair .ttl{font-size:13px; color:var(--muted); margin:0 0 2px; font-weight:600}
+.oneword{background:var(--accent-soft); border:2px solid var(--accent); border-radius:10px; padding:14px 20px; margin:18px 0; text-align:center}
+.oneword .k{font-size:13px; letter-spacing:.1em; color:var(--accent-ink); font-weight:700; margin-bottom:2px}
+.oneword .w{font-size:20px; font-weight:700; line-height:1.6}
+@media (max-width:600px){ .defeq{font-size:22px; gap:4px 4px} .defeq .part{padding:3px 5px} }
+</style>
+<style>
+#gate{display:none}
+html.prerelease #gate{display:block; max-width:720px; margin:64px auto; padding:0 16px; text-align:center; color:var(--ink)}
+html.prerelease body > :not(.topbar):not(#gate):not(script){display:none !important}
+#gate .gno{font-size:14px; letter-spacing:.12em; color:var(--muted); margin:0 0 8px}
+#gate .gtitle{font-size:28px; font-weight:700; line-height:1.45; margin:0 0 24px; overflow-wrap:anywhere}
+#gate .gmsg{font-size:16px; line-height:1.8; margin:0 0 24px}
+#gate .gback{font-size:15px; margin:0}
+</style>
+<script>
+(function(){ var t = Date.parse("2026-12-17T07:00:00+09:00"); window.__releaseAt = t; if (Date.now() < t) document.documentElement.classList.add("prerelease"); })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="in">
+    <a class="home" href="../">← 教材の一覧</a>
+    <div class="crumb"><b>新つぶやき制御工学 第6回</b>　ラプラス変換の定義を読む</div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="表示の明るさを切り替え">明/暗</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+<div id="gate" role="status"><p class="gno">新つぶやき制御工学 第6回</p><p class="gtitle">ラプラス変換の定義を読む</p><p class="gmsg">この教材は、動画と同じ 2026年12月17日（木）朝7時に公開します。</p><p class="gback"><a href="../">← 教材の一覧へ</a></p></div>
+
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <p class="h">目次</p>
+  <ol id="tocList"></ol>
+</nav>
+
+<main>
+<div class="mobile-toc"><select id="tocSelect" aria-label="節へ移動"></select></div>
+
+<div class="hero" id="top">
+  <p class="kicker">新つぶやき制御工学　第6回　自習用教材</p>
+  <h1>ラプラス変換の定義を読む</h1>
+  <p class="sub">ラプラス変換の定義の式を、部品に分けて 1 つずつ読みます。時間の関数、だんだん小さくなる重み、掛けたものの面積。s を動かして、面積がどう変わるかを自分の手で確かめます</p>
+
+  <div class="vid">
+<style>
+.ytbox{position:relative; width:100%; max-width:782px; margin:0 auto; aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:var(--accent-soft); border:1px solid var(--line)}
+.ytbox iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+.ytbox .ytmsg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; margin:0; color:var(--ink); font-size:16px; line-height:1.8}
+</style>
+<div class="ytbox" id="ytBox">
+<p class="ytmsg">動画は 2026年12月17日（木）朝7時に YouTube で公開します。</p>
+</div>
+<script>
+(function(){
+  var box = document.getElementById("ytBox");
+  var releaseAt = Date.parse("2026-12-17T07:00:00+09:00");
+  // Swap the notice for the embed (also called by the unlock timer)
+  // 案内を埋め込みに差し替える（公開時刻のタイマーからも呼ぶ）
+  window.__showVideo = function(){
+    box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/732db7Zi-yM" title="YouTube video player" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+  };
+  if (Date.now() >= releaseAt) {
+    window.__showVideo();
+  }
+})();
+</script>
+    <p class="cap" id="vidCap">先に動画を見てから読み進めてもかまいませんし、読みながら見直してもかまいません。</p>
+  </div>
+
+  <div class="goals">
+    <h3>この回の目標</h3>
+    <ul>
+      <li>定義の式を、<span class="m pf">f(t)</span>、<span class="m pw">e<sup>−st</sup></span>、積分の記号（<span class="pi">∫ … dt</span>）の 3 つの部品に分けて、それぞれの役割を言える</li>
+      <li><span class="m">s</span> を 1 つ決めると面積が 1 つ決まり、<span class="m">s</span> を変えると面積も変わることを、図で確かめられる</li>
+      <li>時間の関数 <span class="m">f(t)</span> と、変換した結果 <span class="m">F(s)</span> を、書き分けられる</li>
+      <li><span class="m">f(t)</span> がずっと 1 のとき、面積が 1 / <span class="m">s</span>（<span class="m">s</span> が正のとき）になることを、数で確かめられる</li>
+    </ul>
+  </div>
+  <p class="howto">進め方：各節を「読む → 図を動かす → <b>考えてみよう</b>で確かめる」の順に進め、最後の<b>練習問題</b>（7 問）を自分で解いてください。答えを入れて「判定」を押すと、正解・不正解が出ます。「解説を見る」でいつでも解説を開けます。正答と解説はこのページの中に入っています（成績には関係しません）。この回では、<span class="m">s</span> は正の数として話します。</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="sec" id="s01" data-title="部品は 3 つだけ">
+  <div class="sec-head"><span class="sec-no">1</span><h2>この式、部品は 3 つだけ</h2></div>
+  <div class="meta"><span class="chip">動画 場面 0〜1</span></div>
+  <p>動画は、「この式を見て、動画を閉じようとした人」への呼びかけで始まりました。その式が、ラプラス変換の<b>定義</b>です。</p>
+  <div class="defbox"><div class="defeq" aria-label="F(s) = ∫ 0 から ∞ まで f(t) e の マイナス st 乗 dt"><span class="plain"><i>F</i>(<i>s</i>) =</span><span class="part pi"><span class="intw"><span class="lim">∞</span><span class="isg">∫</span><span class="lim">0</span></span></span><span class="part pf"><i>f</i>(<i>t</i>)</span><span class="part pw"><i>e</i><sup>−<i>st</i></sup></span><span class="part pi"><i>dt</i></span></div></div>
+  <p>記号が多く見えますが、<b>部品は 3 つだけ</b>です。色を、動画の式の色分けに合わせました（<span class="pf"><b>水色系</b></span>が <span class="m">f(t)</span>、<span class="pw"><b>桃色系</b></span>が <span class="m">e<sup>−st</sup></span>、<span class="pi"><b>黄色系</b></span>が積分の記号と <span class="m">dt</span>）。下のボタンで、部品を 1 つずつ光らせてみましょう。</p>
+
+  <div class="lab" id="labA">
+    <div class="lab-h"><b>実験　式を部品に分ける</b><span class="hint">ボタンで部品を選ぶ</span></div>
+    <div class="lab-body">
+      <div class="defeq" id="aEq" aria-label="F(s) = ∫ 0 から ∞ まで f(t) e の マイナス st 乗 dt"><span class="plain"><i>F</i>(<i>s</i>) =</span><span class="part pi" data-p="int"><span class="intw"><span class="lim">∞</span><span class="isg">∫</span><span class="lim">0</span></span></span><span class="part pf" data-p="f"><i>f</i>(<i>t</i>)</span><span class="part pw" data-p="w"><i>e</i><sup>−<i>st</i></sup></span><span class="part pi" data-p="int"><i>dt</i></span></div>
+      <div class="ptn" id="aBtns">
+        <button class="btn" type="button" data-k="f" aria-pressed="false">1 つ目　f(t)</button>
+        <button class="btn" type="button" data-k="w" aria-pressed="false">2 つ目　e<sup>−st</sup></button>
+        <button class="btn" type="button" data-k="int" aria-pressed="false">3 つ目　積分の記号</button>
+        <button class="btn" type="button" data-k="all" aria-pressed="true">ぜんぶ</button>
+      </div>
+      <div class="pdesc" id="aDesc" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <p>この 3 つは、それぞれ次の節で動かして確かめます。<b>1 つ目</b>は、時間とともに変わる量 <span class="m">f(t)</span>。<b>2 つ目</b>は、時間がたつほど小さくなる「重み」 <span class="m">e<sup>−st</sup></span>。<b>3 つ目</b>は、掛けたものの面積を測る積分の記号です。</p>
+  <details class="think"><summary>左辺の F(s) は、いまは何だと思っておけばよい？</summary>
+    <div class="ans"><p>右辺の計算で出てくる<b>答え</b>、つまり面積のことです。この答えがなぜ <span class="m">F(s)</span> と書かれるのかは、第 5 節で確かめます。いまは、「右辺の 3 つの部品を使って、面積を 1 つ求めている」と読めれば十分です。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="sec" id="s02" data-title="1 つ目：f(t)">
+  <div class="sec-head"><span class="sec-no">2</span><h2>1 つ目の部品 <span class="m pf">f(t)</span> ― 時間とともに変わる量</h2></div>
+  <div class="meta"><span class="chip">動画 場面 2</span></div>
+  <p><span class="m">f(t)</span> は、<b>時間 <span class="m">t</span> とともに変わる量</b>です。たとえば、モータの電圧や、ドローンの高さのように、時間がたつにつれて値が変わるものを思い浮かべてください。<span class="m">f(t)</span> と書くのは、時間 <span class="m">t</span> を 1 つ決めると、値が 1 つ決まるからです。</p>
+  <p>動画では、波を打ちながら変わる量を例にしていました。下の図では、その例（<span class="m">f(t)</span> = 1 + 0.5 sin 1.2<span class="m">t</span>）と、いちばん簡単な「ずっと 1」を切り替えられます。時刻 <span class="m">t</span> を動かして、そのときの値を読んでみましょう。</p>
+
+  <div class="lab" id="labB">
+    <div class="lab-h"><b>実験　f(t) を読む</b><span class="hint">f(t) の種類と、時刻 t を動かす</span></div>
+    <div class="lab-body">
+      <svg id="bSvg" viewBox="0 0 480 250" role="img" aria-label="横軸が時間 t、縦軸が f(t) のグラフ"></svg>
+      <div class="seg" id="bSeg"><span class="lbl">f(t) の種類</span>
+        <button class="btn sm" type="button" data-f="wave" aria-pressed="true">波を打つ量</button>
+        <button class="btn sm" type="button" data-f="one" aria-pressed="false">ずっと 1</button>
+      </div>
+      <div class="controls"><div class="ctl"><label><span>時刻 <span class="m">t</span></span><output id="bTOut"></output></label><input id="bT" type="range" min="0" max="10" step="0.05" value="2"></div></div>
+      <div class="readout" aria-live="polite"><div>時刻 <i class="m">t</i><span id="bTv"></span></div><div><i class="m">f(t)</i> の値<span id="bFv"></span></div></div>
+    </div>
+  </div>
+
+  <details class="think"><summary>t = 0 のときの f(t) は、2 つの例で同じ？</summary>
+    <div class="ans"><p>同じです。どちらも <span class="m">f(0)</span> = 1 です（波を打つ量は、sin 0 = 0 なので 1 + 0 = 1）。時刻 <span class="m">t</span> を 0 にして、確かめてみましょう。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="sec" id="s03" data-title="2 つ目：e のマイナス st 乗">
+  <div class="sec-head"><span class="sec-no">3</span><h2>2 つ目の部品 <span class="m pw">e<sup>−st</sup></span> ― だんだん小さくなる重み</h2></div>
+  <div class="meta"><span class="chip">動画 場面 3</span></div>
+  <p><span class="m">e<sup>−st</sup></span> は、<b>時間がたつほど小さくなる、重み</b>です。<span class="m">e</span> は 2.718… という数で、電卓の <span class="m">e<sup>x</sup></span> のキー（<span class="m">exp</span> と書いてあることもあります）で計算できます。たとえば <span class="m">s</span> = 1、<span class="m">t</span> = 1 なら <span class="m">e</span><sup>−1</sup> = 0.368 です。</p>
+  <p><b><span class="m">s</span> が大きいほど、速く小さくなります</b>。下の図で、<span class="m">s</span> を 0.5、1、2 と変えて、曲線が落ちる速さを見比べましょう（動画と同じ 3 つの値です）。</p>
+
+  <div class="lab" id="labC">
+    <div class="lab-h"><b>実験　重み e<sup>−st</sup> の形</b><span class="hint">s と t を動かす</span></div>
+    <div class="lab-body">
+      <svg id="cSvg" viewBox="0 0 480 250" role="img" aria-label="横軸が時間 t、縦軸が重み e の マイナス st 乗 のグラフ。t が増えるほど小さくなる"></svg>
+      <div class="controls">
+        <div class="ctl"><label><span><span class="m">s</span></span><output id="cSOut"></output></label><input id="cS" type="range" min="0.25" max="3" step="0.05" value="1"></div>
+        <div class="ctl"><label><span>時刻 <span class="m">t</span></span><output id="cTOut"></output></label><input id="cT" type="range" min="0" max="10" step="0.05" value="1"></div>
+      </div>
+      <div class="seg" id="cSeg"><span class="lbl">s をすばやく変える</span>
+        <button class="btn sm" type="button" data-s="0.5">0.5</button><button class="btn sm" type="button" data-s="1">1</button><button class="btn sm" type="button" data-s="2">2</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>t = 0 の重み<span id="cW0"></span></div>
+        <div>t = 1 の重み<span id="cW1"></span></div>
+        <div>t = 5 の重み<span id="cW5"></span></div>
+        <div>いまの t の重み<span id="cWt"></span></div>
+      </div>
+      <p class="caption" id="cMsg"></p>
+    </div>
+  </div>
+
+  <details class="think"><summary>s を大きくすると、t = 1 の重みはどうなる？</summary>
+    <div class="ans"><p>小さくなります。<span class="m">s</span> = 1 なら <span class="m">e</span><sup>−1</sup> = 0.368、<span class="m">s</span> = 2 なら <span class="m">e</span><sup>−2</sup> = 0.135、<span class="m">s</span> = 3 なら <span class="m">e</span><sup>−3</sup> = 0.050 です。図の読み値で確かめましょう。<span class="m">t</span> = 0 の重みは、どの <span class="m">s</span> でも 1 です。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="sec" id="s04" data-title="3 つ目：掛けて面積を測る">
+  <div class="sec-head"><span class="sec-no">4</span><h2>3 つ目の部品 ― 掛けたものの面積を測る</h2></div>
+  <div class="meta"><span class="chip">動画 場面 4</span></div>
+  <p>この 2 つを掛けると、<b>先のほうほど、小さく数えること</b>になります。<span class="m pf">f(t)</span> が先のほうで大きくても、<span class="m pw">e<sup>−st</sup></span> が小さいので、掛けた値は小さくなるからです。</p>
+  <p>3 つ目の部品は、<b>積分の記号</b>です。掛けたもの <span class="m">f(t)</span> <span class="m">e<sup>−st</sup></span> のグラフと横軸のあいだの<b>面積</b>を、<span class="pi"><b>0 から無限大まで</b></span>測ります。下の図の黄色が、その面積です。図に描いたのは <span class="m">t</span> = 0〜10 ですが、面積は 10 のさらに先まで測ります。その先の分も、数値に含めてあります。</p>
+
+  <div class="lab" id="labD">
+    <div class="lab-h"><b>実験　掛けて、面積を測る</b><span class="hint">s、f(t)、t を動かす</span></div>
+    <div class="lab-body">
+      <svg id="dSvg" viewBox="0 0 480 290" role="img" aria-label="f(t)、e の マイナス st 乗、その積の 3 本の曲線と、積の下の面積"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--c-f)"></i><span class="m">f(t)</span></span><span><i class="sw" style="background:var(--c-w)"></i><span class="m">e<sup>−st</sup></span></span><span><i class="sw" style="background:var(--c-prod)"></i>掛けたもの <span class="m">f(t) e<sup>−st</sup></span></span><span><i class="sw" style="background:var(--c-int);height:9px;opacity:.55"></i>面積</span></div>
+      <div class="seg" id="dSeg"><span class="lbl">f(t) の種類</span>
+        <button class="btn sm" type="button" data-f="wave" aria-pressed="true">波を打つ量</button>
+        <button class="btn sm" type="button" data-f="one" aria-pressed="false">ずっと 1</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label><span><span class="m">s</span></span><output id="dSOut"></output></label><input id="dS" type="range" min="0.25" max="3" step="0.05" value="1"></div>
+        <div class="ctl"><label><span>時刻 <span class="m">t</span>（縦の線）</span><output id="dTOut"></output></label><input id="dT" type="range" min="0" max="10" step="0.05" value="2"></div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div><i class="m">f(t)</i> の値<span id="dFv"></span></div>
+        <div><i class="m">e<sup>−st</sup></i> の値<span id="dWv"></span></div>
+        <div>掛けた値<span id="dPv"></span></div>
+        <div>面積（0 から無限大まで）<span id="dArea"></span></div>
+        <div>10 より先の分<span id="dTail"></span></div>
+      </div>
+      <p class="caption" id="dMsg"></p>
+    </div>
+  </div>
+
+  <p>縦の線の位置で、<span class="m">f(t)</span> と <span class="m">e<sup>−st</sup></span> を読み、その積が掛けた値になっていることを確かめましょう。<span class="m">t</span> を右へ動かすと、掛けた値は小さくなっていきます。</p>
+  <details class="think"><summary>s を小さくすると、10 より先の分はどうなる？</summary>
+    <div class="ans"><p>増えます。<span class="m">s</span> が小さいと重みがゆっくり小さくなるので、10 より先でも掛けた値が残り、そこの面積が無視できなくなります。だから、面積は「0 から無限大まで」測る必要があります。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="sec" id="s05" data-title="s の関数 F(s)">
+  <div class="sec-head"><span class="sec-no">5</span><h2>s を決めると面積が 1 つ決まる ― だから s の関数 <span class="m">F(s)</span></h2></div>
+  <div class="meta"><span class="chip">動画 場面 5</span><span class="chip">見どころ</span></div>
+  <p><span class="m">s</span> を 1 つ決めると、面積が 1 つ決まります。<span class="m">s</span> を変えると、面積も変わります。<b>s を決めると値が 1 つ決まるもの</b>を、<b>s の関数</b>といいます。だから、この面積は <span class="m">s</span> の関数です。これを、<b>大文字で <span class="m">F(s)</span></b> と書きます。</p>
+  <p>時間の関数は小文字の <span class="m">f(t)</span>、ラプラス変換した結果は大文字の <span class="m">F(s)</span>。この約束は、これからずっと使います。</p>
+  <p>下の図の左は、前の節の「掛けたものと面積」です（<span class="m">f(t)</span> は波を打つ量）。右は、横軸が <span class="m">s</span>、縦軸が面積のグラフです。<span class="m">s</span> を動かすと、左の面積が変わり、右の輪（○）が動きます。「この <span class="m">s</span> の点を打つ」で、点（●）を残していきましょう。</p>
+
+  <div class="lab" id="labE">
+    <div class="lab-h"><b>実験　s を変えて、面積の点を打つ</b><span class="hint">s を動かして、点を打つ</span></div>
+    <div class="lab-body">
+      <div class="pair">
+        <div class="col"><p class="ttl">左：掛けたものと、その面積（s ごとに変わる）</p><svg id="eL" viewBox="0 0 400 250" role="img" aria-label="掛けたものの曲線と、その下の面積"></svg></div>
+        <div class="col"><p class="ttl">右：s と面積の関係</p><svg id="eR" viewBox="0 0 400 250" role="img" aria-label="横軸が s、縦軸が面積のグラフ。点を打つと曲線 F(s) になる"></svg></div>
+      </div>
+      <div class="controls"><div class="ctl"><label><span><span class="m">s</span></span><output id="eSOut"></output></label><input id="eS" type="range" min="0.25" max="3" step="0.05" value="1"></div></div>
+      <div class="btns">
+        <button class="btn pri" id="eAdd" type="button">この s の点を打つ</button>
+        <button class="btn" id="eAll" type="button">s = 0.25 から 3 まで、0.25 ずつ全部打つ</button>
+        <button class="btn" id="eCurve" type="button" aria-pressed="false">点をつないで曲線にする</button>
+        <button class="btn" id="eClr" type="button">点を消す</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div><i class="m">s</i><span id="eSv"></span></div>
+        <div>面積 ＝ <i class="m">F(s)</i><span id="eFv"></span></div>
+        <div>打った点の数<span id="eN"></span></div>
+      </div>
+      <p class="caption" id="eMsg"></p>
+    </div>
+  </div>
+
+  <p>点をつないだ曲線の全体が、<span class="m">F(s)</span> です。<span class="m">s</span> を 1 つ決めると、曲線の上の点が 1 つ決まります。<span class="m">t</span> は、積分のなかで 0 から無限大まで使い切られるので、結果には残らず、<span class="m">s</span> だけが残ります。</p>
+  <details class="think"><summary>s を大きくすると、面積はどうなる？</summary>
+    <div class="ans"><p>小さくなります。<span class="m">s</span> が大きいと重みが速く小さくなるので、掛けた曲線が早く 0 に近づき、面積が減るからです。右のグラフが右下がりなのは、そのためです。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="sec" id="s06" data-title="いちばん簡単な例 f(t)=1">
+  <div class="sec-head"><span class="sec-no">6</span><h2>いちばん簡単な例 ― <span class="m">f(t)</span> がずっと 1 のとき</h2></div>
+  <div class="meta"><span class="chip">動画 場面 6</span></div>
+  <p>いちばん簡単な例で、確かめましょう。<span class="m">f(t)</span> が、ずっと 1 のとき、掛けたものは <span class="m">1 × e<sup>−st</sup></span>、つまり重みそのものです。その面積は、動画で見たとおり、<b>1 / <span class="m">s</span></b>（<span class="m">s</span> 分の 1）になります。ただし、<b><span class="m">s</span> が正のときです</b>。</p>
+  <p>下の図で、<span class="m">s</span> を動かして、面積が 1 / <span class="m">s</span> と一致することを確かめましょう。「0.5」「1」「2」のボタンは、動画で見せた 3 つの値です（面積は 2、1、0.5）。</p>
+
+  <div class="lab" id="labF">
+    <div class="lab-h"><b>実験　f(t) = 1 の面積は 1 / s</b><span class="hint">s を動かす</span></div>
+    <div class="lab-body">
+      <div class="pair">
+        <div class="col"><p class="ttl">左：f(t) = 1 と、重み、その面積</p><svg id="fL" viewBox="0 0 400 250" role="img" aria-label="f(t)=1 の水平線と、重みの曲線とその下の面積"></svg></div>
+        <div class="col"><p class="ttl">右：s と面積（点線は 1 / s の曲線）</p><svg id="fR" viewBox="0 0 400 250" role="img" aria-label="横軸が s、縦軸が面積。点が 1 / s の曲線の上にのる"></svg></div>
+      </div>
+      <div class="controls"><div class="ctl"><label><span><span class="m">s</span></span><output id="fSOut"></output></label><input id="fS" type="range" min="0.25" max="5" step="0.05" value="1"></div></div>
+      <div class="seg" id="fSeg"><span class="lbl">s を決める</span>
+        <button class="btn sm" type="button" data-s="0.5">0.5</button><button class="btn sm" type="button" data-s="1">1</button><button class="btn sm" type="button" data-s="2">2</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div><i class="m">s</i><span id="fSv"></span></div>
+        <div>面積（数値で積分）<span id="fAv"></span></div>
+        <div>1 / <i class="m">s</i><span id="fIv"></span></div>
+        <div>2 つの差<span id="fDv"></span></div>
+      </div>
+      <p class="caption" id="fMsg"></p>
+    </div>
+  </div>
+
+  <p>面積と 1 / <span class="m">s</span> は、どの <span class="m">s</span> でも一致します（差は数値計算の誤差だけです）。<span class="m">s</span> が小さいほど面積が大きく、<span class="m">s</span> が大きいほど小さくなる、という前の節の見方とも合っています。</p>
+  <div class="note"><b>なぜ「s が正のとき」なのか</b>　<span class="m">s</span> が正なら、<span class="m">e<sup>−st</sup></span> は時間がたつほど小さくなるので、無限大まで測っても面積は有限になります。<span class="m">s</span> が 0 や負だと、重みが小さくならず（<span class="m">s</span> = 0 なら ずっと 1、負なら大きくなっていき）、面積は決まりません。<span class="m">s</span> の本当の姿は、あとの回で話します。この回では、<span class="m">s</span> は正の数として扱います。</div>
+  <details class="think"><summary>s = 0.25 のとき、面積はいくつ？</summary>
+    <div class="ans"><p>1 / 0.25 = <b>4</b> です。図の <span class="m">s</span> を 0.25 にして、読み値が 4 になることを確かめましょう。<span class="m">s</span> が小さいと、左の図の黄色が横に長く広がり、10 より先にも面積が残ります。</p></div>
+  </details>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="sec" id="s07" data-title="練習問題">
+  <div class="sec-head"><span class="sec-no">7</span><h2>練習問題</h2></div>
+  <div class="meta"><span class="chip">全 7 問</span><span class="chip">選択 4 問・数値 3 問</span></div>
+  <p>自分で解いてみましょう。選択問題は選択肢を選んで、数値問題は数を入力して「判定」を押します。数値は、全角の数字や、小数点の代わりのカンマ（0,25 のように）、前後の空白があっても受け付けます。単位は付けても付けなくてもかまいません。何度でもやり直せます。「解説を見る」で、いつでも解説を開けます。</p>
+  <div class="note"><b>前提</b>　定義：<i class="m">F</i>(<i class="m">s</i>) = ∫<sub>0</sub><sup>∞</sup> <i class="m">f</i>(<i class="m">t</i>) <i class="m">e</i><sup>−<i>st</i></sup> <i class="m">dt</i>。この回では <i class="m">s</i> は正の数。<i class="m">f</i>(<i class="m">t</i>) がずっと 1 のときの面積は 1 / <i class="m">s</i>。電卓の <i class="m">e<sup>x</sup></i> のキーを使ってかまいません。</div>
+  <div id="quizArea"></div>
+  <p class="score" id="quizScore" aria-live="polite"></p>
+  <div class="btns"><button class="btn" id="quizClear" type="button">答えをすべてクリア</button></div>
+  <p class="hint2">この練習問題の結果は、成績には関係しません。間違えた問題は、該当する節の図に戻って確かめましょう。</p>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="sec" id="s08" data-title="まとめと次回">
+  <div class="sec-head"><span class="sec-no">8</span><h2>まとめと次回</h2></div>
+  <div class="meta"><span class="chip">動画 場面 7〜8</span></div>
+  <div class="oneword"><div class="k">今日の一言</div><div class="w">ラプラス変換は、<br>重みを掛けて、面積を測る。</div></div>
+  <ul>
+    <li><strong>部品は 3 つ</strong>：<span class="m pf">f(t)</span>（時間とともに変わる量）、<span class="m pw">e<sup>−st</sup></span>（時間がたつほど小さくなる重み。<span class="m">s</span> が大きいほど速く小さくなる）、<span class="pi"><b>積分の記号</b></span>（掛けたものの面積を、0 から無限大まで測る）。</li>
+    <li><strong>s の関数</strong>：<span class="m">s</span> を 1 つ決めると面積が 1 つ決まり、<span class="m">s</span> を変えると面積も変わる。だから答えは <span class="m">s</span> の関数で、大文字の <span class="m">F(s)</span> と書く。時間の関数は小文字の <span class="m">f(t)</span>。</li>
+    <li><strong>いちばん簡単な例</strong>：<span class="m">f(t)</span> がずっと 1 のとき、面積は 1 / <span class="m">s</span>。ただし、<span class="m">s</span> が正のとき。</li>
+  </ul>
+  <div class="note"><b>やってみよう</b>　図 F で、<span class="m">s</span> を自分で 1 つ決めて、1 / <span class="m">s</span> を電卓で求め、図の面積と一致するか確かめてみましょう。<br><b>次回（第7回）</b>　<span class="m">e<sup>−at</sup></span> のラプラス変換です。</div>
+</section>
+
+<footer>新つぶやき制御工学 第6回 自習用教材（下書き）　／　図 B・D・E の波を打つ量：<span class="m">f(t)</span> = 1 + 0.5 sin(1.2 <span class="m">t</span>)　／　図 D・E・F の面積は、0 から 60 / <span class="m">s</span> までを数値で積分（それより先は 10<sup>−24</sup> 以下）　／　<span class="m">s</span> は正の数</footer>
+</main>
+</div>
+<script>
+(function(){
+"use strict";
+var NS = "http://www.w3.org/2000/svg";
+function $(s, r){ return (r||document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function E(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(svg){ while (svg.firstChild) svg.removeChild(svg.firstChild); }
+/* 矢印（先端が (x2,y2)） */
+function arrow(p, x1, y1, x2, y2, cls, w){
+  w = w || 2.4;
+  var g = E("g", {"class": cls}, p);
+  var dx = x2-x1, dy = y2-y1, L = Math.sqrt(dx*dx+dy*dy);
+  if (L < 0.5) return g;
+  var hl = Math.min(10 + w, L), hw = 4 + w*0.9, ux = dx/L, uy = dy/L;
+  var bx = x2 - ux*hl, by = y2 - uy*hl;
+  if (L > hl) E("line", {x1:x1, y1:y1, x2:bx+ux*0.5, y2:by+uy*0.5, "stroke-width":w, "stroke-linecap":"butt"}, g);
+  E("polygon", {points:[x2+","+y2, (bx-uy*hw)+","+(by+ux*hw), (bx+uy*hw)+","+(by-ux*hw)].join(" "), stroke:"none"}, g);
+  return g;
+}
+function txt(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":opt.base||"middle", "class":opt.cls||""}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  if (opt.fill) t.style.setProperty("fill", opt.fill, "important");
+  t.textContent = s; return t;
+}
+/* 記号ラベル: 英字・ギリシャ文字は斜体 */
+function sym(p, x, y, s, opt){
+  opt = opt || {};
+  var t = E("text", {x:x, y:y, "text-anchor":opt.anchor||"start", "dominant-baseline":"middle", "class":opt.cls||"v"}, p);
+  if (opt.size) t.style.fontSize = opt.size + "px";
+  t.textContent = s; return t;
+}
+function pathD(pts){ return pts.map(function(q, i){ return (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(""); }
+function val(id){ return parseFloat(document.getElementById(id).value); }
+function setText(id, s){ document.getElementById(id).textContent = s; }
+function bind(id, fn){ var e = document.getElementById(id); e.addEventListener("input", fn); return e; }
+function mn(x, d){ var s = x.toFixed(d); if (Number(s) === 0) s = (0).toFixed(d); return s.replace("-", "−"); }
+function Anim(step){ this.step = step; this.id = null; }
+Anim.prototype.start = function(){
+  var self = this; this.stop(); var t0 = null;
+  function f(ts){ if (t0 === null) t0 = ts; var more = self.step((ts - t0)/1000); if (more) self.id = requestAnimationFrame(f); else self.id = null; }
+  this.id = requestAnimationFrame(f);
+};
+Anim.prototype.stop = function(){ if (this.id) cancelAnimationFrame(this.id); this.id = null; };
+/* 軸つきのグラフ枠を描く */
+function gridY(svg, x0, x1, ys, labels){
+  ys.forEach(function(y, i){ E("line", {x1:x0, y1:y, x2:x1, y2:y, "class":"gridl"}, svg); txt(svg, x0-8, y, labels[i], {anchor:"end", cls:"small"}); });
+}
+
+/* ---------- 目次・進捗 ---------- */
+var secs = $$("section.sec");
+var tocList = $("#tocList"), tocSel = $("#tocSelect");
+secs.forEach(function(s, i){
+  var li = document.createElement("li");
+  var a = document.createElement("a"); a.href = "#" + s.id;
+  a.innerHTML = '<span class="n">' + (i+1) + '</span><span></span>';
+  a.lastChild.textContent = s.getAttribute("data-title");
+  li.appendChild(a); tocList.appendChild(li);
+  var o = document.createElement("option"); o.value = s.id; o.textContent = (i+1) + ". " + s.getAttribute("data-title"); tocSel.appendChild(o);
+});
+tocSel.addEventListener("change", function(){ document.getElementById(tocSel.value).scrollIntoView(); });
+var tocLinks = $$("#tocList a");
+function onScroll(){
+  var h = document.documentElement;
+  var r = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+  $("#progress").style.width = (r*100).toFixed(1) + "%";
+  var cur = 0;
+  secs.forEach(function(s, i){ if (s.getBoundingClientRect().top < 140) cur = i; });
+  tocLinks.forEach(function(a, i){ a.classList.toggle("on", i === cur); });
+  if (tocSel.selectedIndex !== cur) tocSel.selectedIndex = cur;
+}
+window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+
+/* ---------- 表示テーマ ---------- */
+(function(){
+  var root = document.documentElement, key = "tubuyaki-theme";
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute("data-theme", saved); } catch(e){}
+  $("#themeBtn").addEventListener("click", function(){
+    var dark = root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem(key, next); } catch(e){}
+  });
+})();
+/* 動画が読めないとき（ファイルが無いなど）は、その旨を出す */
+(function(){
+  var v = $("#mainVideo"); if (!v) return;
+  v.addEventListener("error", function(){ $("#vidCap").textContent = "動画を読み込めませんでした。公開ページでは YouTube の動画が表示されます。"; });
+})();
+
+
+/* ============ 共通：数式・グラフの部品 ============ */
+var A_AMP = 0.5, W_OSC = 1.2;
+function fWave(t){ return 1 + A_AMP*Math.sin(W_OSC*t); }
+function fOne(t){ return 1; }
+function fOf(k){ return k === "one" ? fOne : fWave; }
+function wgt(s, t){ return Math.exp(-s*t); }
+/* シンプソン則: 0 から 60/s までを 6000 分割（e^{-60} ≈ 9e-27 なので、先の分は無視できる） */
+function areaNum(f, s){
+  var T = 60/s, N = 6000, h = T/N, sum = f(0)*wgt(s, 0) + f(T)*wgt(s, T);
+  for (var i = 1; i < N; i++) sum += (i % 2 ? 4 : 2)*f(i*h)*wgt(s, i*h);
+  return sum*h/3;
+}
+function areaTail(f, s, t0){   /* t0 から先の面積 */
+  var T = Math.max(60/s, t0 + 1), N = 6000, h = (T - t0)/N, g = function(t){ return f(t)*wgt(s, t); };
+  var sum = g(t0) + g(T);
+  for (var i = 1; i < N; i++) sum += (i % 2 ? 4 : 2)*g(t0 + i*h);
+  return sum*h/3;
+}
+function Fwave(s){ return 1/s + A_AMP*W_OSC/(s*s + W_OSC*W_OSC); }   /* 解析解（検算用。画面の数値は数値積分） */
+window.__areaNum = areaNum; window.__fWave = fWave; window.__fOne = fOne; window.__Fwave = Fwave;
+function line(p, x1, y1, x2, y2, col, w, dash){ return E("line", {x1:x1, y1:y1, x2:x2, y2:y2, stroke:col || "var(--ink)", "stroke-width":w || 2, "stroke-linecap":"round", "stroke-dasharray":dash}, p); }
+function f2(v){ return mn(v, 3); }
+/* グラフ枠: m = {l, r, t, b}（余白）、xr, yr = 値の範囲 */
+function Plot(svg, W, H, m, xr, yr, o){
+  o = o || {}; clear(svg);
+  var pw = W - m.l - m.r, ph = H - m.t - m.b;
+  var P = {
+    X: function(x){ return m.l + (x - xr[0])/(xr[1] - xr[0])*pw; },
+    Y: function(y){ return m.t + ph - (y - yr[0])/(yr[1] - yr[0])*ph; },
+    svg: svg, m: m, W: W, H: H, ph: ph, pw: pw
+  };
+  (o.yt || []).forEach(function(v){
+    E("line", {x1:P.X(xr[0]), y1:P.Y(v), x2:P.X(xr[1]), y2:P.Y(v), "class":"gridl"}, svg);
+    txt(svg, P.X(xr[0]) - 7, P.Y(v), String(v), {anchor:"end", cls:"tk"});
+  });
+  (o.xt || []).forEach(function(v){
+    E("line", {x1:P.X(v), y1:P.Y(yr[0]), x2:P.X(v), y2:P.Y(yr[0]) + 4, "class":"axis"}, svg);
+    txt(svg, P.X(v), P.Y(yr[0]) + 17, String(v), {anchor:"middle", cls:"tk"});
+  });
+  E("line", {x1:P.X(xr[0]), y1:P.Y(yr[0]), x2:P.X(xr[1]), y2:P.Y(yr[0]), "class":"axis"}, svg);
+  E("line", {x1:P.X(xr[0]), y1:P.Y(yr[0]), x2:P.X(xr[0]), y2:P.Y(yr[1]), "class":"axis"}, svg);
+  if (o.xl) txt(svg, P.X(xr[1]), P.Y(yr[0]) + 34, o.xl, {anchor:"end", cls:"axl"});
+  if (o.yl) txt(svg, P.X(xr[0]) + 4, m.t - 10, o.yl, {anchor:"start", cls:"axl"});
+  return P;
+}
+function curve(P, fn, x0, x1, cls, n){
+  n = n || 240; var pts = [];
+  for (var i = 0; i <= n; i++){ var x = x0 + (x1 - x0)*i/n; pts.push([P.X(x), P.Y(fn(x))]); }
+  var e = E("polyline", {points:pts.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "), "class":cls}, P.svg);
+  e.pts = pts; return e;
+}
+function areaFill(P, fn, x0, x1, n){
+  n = n || 240; var pts = [[P.X(x0), P.Y(0)]];
+  for (var i = 0; i <= n; i++){ var x = x0 + (x1 - x0)*i/n; pts.push([P.X(x), P.Y(fn(x))]); }
+  pts.push([P.X(x1), P.Y(0)]);
+  return E("polygon", {points:pts.map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "), "class":"farea"}, P.svg);
+}
+function dotAt(P, x, y, col, r){ return E("circle", {cx:P.X(x), cy:P.Y(y), r:r || 5, fill:col}, P.svg); }
+function segBtns(id, attr, cb){
+  var bs = $$("#" + id + " button");
+  bs.forEach(function(b){ b.addEventListener("click", function(){ cb(b.getAttribute(attr)); }); });
+  return function(cur){ bs.forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(cur))); }); };
+}
+
+/* ============ 図 A: 式を部品に分ける ============ */
+(function(){
+  var eq = $("#aEq"), mode = "all";
+  var DESC = {
+    all: '<b>ぜんぶ</b>　右辺は、<span class="pf"><b>時間とともに変わる量 <span class="m">f(t)</span></b></span> に、<span class="pw"><b>時間がたつほど小さくなる重み <span class="m">e<sup>−st</sup></span></b></span> を掛け、その面積を、<span class="pi"><b>積分の記号で 0 から無限大まで測る</b></span>、という意味です。',
+    f: '<b>1 つ目　<span class="m pf">f(t)</span></b>　時間 <span class="m">t</span> とともに変わる量です。ラプラス変換する前の、元の量にあたります。',
+    w: '<b>2 つ目　<span class="m pw">e<sup>−st</sup></span></b>　時間がたつほど小さくなる、重みです。<span class="m">s</span> が大きいほど、速く小さくなります。',
+    int: '<b>3 つ目　<span class="pi">積分の記号（∫ と <span class="m">dt</span>）</span></b>　掛けたもの <span class="m">f(t)</span> <span class="m">e<sup>−st</sup></span> の面積を、<span class="m">t</span> が 0 から無限大まで測ります。'
+  };
+  var mark = segBtns("aBtns", "data-k", function(k){ mode = k; draw(); });
+  function draw(){
+    eq.classList.toggle("has-sel", mode !== "all");
+    $$(".part", eq).forEach(function(p){ p.classList.toggle("sel", mode !== "all" && p.getAttribute("data-p") === mode); });
+    $("#aDesc").innerHTML = DESC[mode]; mark(mode);
+  }
+  draw();
+})();
+
+/* ============ 図 B: f(t) を読む ============ */
+(function(){
+  var svg = $("#bSvg"), kind = "wave";
+  var mark = segBtns("bSeg", "data-f", function(k){ kind = k; draw(); });
+  function draw(){
+    var f = fOf(kind), t = val("bT");
+    var P = Plot(svg, 480, 250, {l:44, r:14, t:30, b:44}, [0, 10], [0, 1.6], {xt:[0, 2, 4, 6, 8, 10], yt:[0, 0.5, 1, 1.5], xl:"t", yl:"f(t)"});
+    curve(P, f, 0, 10, "cf-f");
+    line(svg, P.X(t), P.Y(0), P.X(t), P.Y(f(t)), "var(--faint)", 1.4, "4 3");
+    dotAt(P, t, f(t), "var(--c-f)", 5.5);
+    setText("bTOut", t.toFixed(2)); setText("bTv", t.toFixed(2)); setText("bFv", f2(f(t))); mark(kind);
+  }
+  bind("bT", draw); draw();
+})();
+
+/* ============ 図 C: 重み e^{-st} ============ */
+(function(){
+  var svg = $("#cSvg");
+  var mark = segBtns("cSeg", "data-s", function(v){ $("#cS").value = v; draw(); });
+  function draw(){
+    var s = val("cS"), t = val("cT");
+    var P = Plot(svg, 480, 250, {l:44, r:14, t:30, b:44}, [0, 10], [0, 1.1], {xt:[0, 2, 4, 6, 8, 10], yt:[0, 0.5, 1], xl:"t", yl:"e^(−st)"});
+    curve(P, function(x){ return wgt(s, x); }, 0, 10, "cf-w");
+    line(svg, P.X(t), P.Y(0), P.X(t), P.Y(wgt(s, t)), "var(--faint)", 1.4, "4 3");
+    dotAt(P, t, wgt(s, t), "var(--c-w)", 5.5);
+    setText("cSOut", s.toFixed(2)); setText("cTOut", t.toFixed(2));
+    setText("cW0", f2(wgt(s, 0))); setText("cW1", f2(wgt(s, 1))); setText("cW5", f2(wgt(s, 5))); setText("cWt", f2(wgt(s, t)));
+    $("#cMsg").textContent = "s = " + s.toFixed(2) + " のとき、t = 1 での重みは " + f2(wgt(s, 1)) + "、t = 5 では " + f2(wgt(s, 5)) + " です。" + (s >= 1.5 ? "s が大きいので、すぐに 0 に近づきます。" : (s <= 0.6 ? "s が小さいので、ゆっくり小さくなります。" : ""));
+    mark(Math.abs(s - 0.5) < 1e-9 ? 0.5 : Math.abs(s - 1) < 1e-9 ? 1 : Math.abs(s - 2) < 1e-9 ? 2 : -1);
+  }
+  bind("cS", draw); bind("cT", draw); draw();
+})();
+
+/* ============ 図 D: 掛けて面積を測る ============ */
+(function(){
+  var svg = $("#dSvg"), kind = "wave";
+  var mark = segBtns("dSeg", "data-f", function(k){ kind = k; draw(); });
+  function draw(){
+    var f = fOf(kind), s = val("dS"), t = val("dT");
+    var g = function(x){ return f(x)*wgt(s, x); };
+    var P = Plot(svg, 480, 290, {l:44, r:14, t:30, b:44}, [0, 10], [0, 1.6], {xt:[0, 2, 4, 6, 8, 10], yt:[0, 0.5, 1, 1.5], xl:"t", yl:""});
+    areaFill(P, g, 0, 10);
+    curve(P, f, 0, 10, "cf-f"); curve(P, function(x){ return wgt(s, x); }, 0, 10, "cf-w"); curve(P, g, 0, 10, "cf-p");
+    line(svg, P.X(t), P.Y(0), P.X(t), P.Y(Math.max(f(t), 0)), "var(--faint)", 1.4, "4 3");
+    dotAt(P, t, f(t), "var(--c-f)", 4.5); dotAt(P, t, wgt(s, t), "var(--c-w)", 4.5); dotAt(P, t, g(t), "var(--c-prod)", 5);
+    var A = areaNum(f, s), tail = areaTail(f, s, 10);
+    setText("dSOut", s.toFixed(2)); setText("dTOut", t.toFixed(2));
+    setText("dFv", f2(f(t))); setText("dWv", f2(wgt(s, t))); setText("dPv", f2(g(t)));
+    setText("dArea", f2(A)); setText("dTail", f2(tail) + "（" + (tail/A*100).toFixed(1) + " %）");
+    $("#dMsg").textContent = "t = " + t.toFixed(2) + " では、" + f2(f(t)) + " × " + f2(wgt(s, t)) + " ＝ " + f2(g(t)) + "。面積は " + f2(A) + " です。";
+    mark(kind);
+  }
+  bind("dS", draw); bind("dT", draw); draw();
+})();
+
+/* ============ 図 E: s を変えて点を打つ ============ */
+(function(){
+  var L = $("#eL"), R = $("#eR"), pts = {}, curveOn = false;
+  var SMIN = 0.25, SMAX = 3, YMAX = 4.8;
+  function key(s){ return s.toFixed(2); }
+  function draw(){
+    var s = val("eS"), A = areaNum(fWave, s);
+    var g = function(x){ return fWave(x)*wgt(s, x); };
+    var PL = Plot(L, 400, 250, {l:40, r:12, t:28, b:44}, [0, 10], [0, 1.6], {xt:[0, 5, 10], yt:[0, 0.5, 1, 1.5], xl:"t", yl:"f(t) e^(−st)"});
+    areaFill(PL, g, 0, 10); curve(PL, g, 0, 10, "cf-p");
+    var PR = Plot(R, 400, 250, {l:40, r:12, t:28, b:44}, [0, 3], [0, YMAX], {xt:[0, 1, 2, 3], yt:[0, 1, 2, 3, 4], xl:"s", yl:"面積"});
+    if (curveOn) curve(PR, Fnum, SMIN, SMAX, "cf-p", 120);
+    Object.keys(pts).forEach(function(k){ var q = pts[k]; dotAt(PR, q[0], q[1], "var(--c-int)", 5.2); E("circle", {cx:PR.X(q[0]), cy:PR.Y(q[1]), r:5.2, fill:"none", stroke:"var(--ink)", "stroke-width":1}, R); });
+    E("circle", {cx:PR.X(s), cy:PR.Y(A), r:8, fill:"none", stroke:"var(--ink)", "stroke-width":2}, R);
+    if (curveOn){ txt(R, PR.X(1.55), PR.Y(Fnum(1.55)) - 26, "F(s)", {anchor:"start", cls:"axl", size:22}); }
+    setText("eSOut", s.toFixed(2)); setText("eSv", s.toFixed(2)); setText("eFv", f2(A)); setText("eN", String(Object.keys(pts).length));
+    $("#eMsg").textContent = curveOn ? "点をつないだ曲線が F(s) です。s を 1 つ決めると、曲線の上の点が 1 つ決まります。" : "s を動かすと、右の輪（○）が動きます。点を打って、s ごとの面積を残していきましょう。";
+    $("#eCurve").setAttribute("aria-pressed", String(curveOn));
+  }
+  function Fnum(s){ return areaNum(fWave, s); }
+  bind("eS", draw);
+  $("#eAdd").addEventListener("click", function(){ var s = val("eS"); pts[key(s)] = [s, areaNum(fWave, s)]; draw(); });
+  $("#eAll").addEventListener("click", function(){ for (var i = 1; i <= 12; i++){ var s = i*0.25; pts[key(s)] = [s, areaNum(fWave, s)]; } draw(); });
+  $("#eCurve").addEventListener("click", function(){ curveOn = !curveOn; draw(); });
+  $("#eClr").addEventListener("click", function(){ pts = {}; curveOn = false; draw(); });
+  draw();
+})();
+
+/* ============ 図 F: f(t)=1 の面積は 1/s ============ */
+(function(){
+  var L = $("#fL"), R = $("#fR");
+  var mark = segBtns("fSeg", "data-s", function(v){ $("#fS").value = v; draw(); });
+  function draw(){
+    var s = val("fS"), A = areaNum(fOne, s), I = 1/s;
+    var g = function(x){ return wgt(s, x); };
+    var PL = Plot(L, 400, 250, {l:40, r:12, t:28, b:44}, [0, 10], [0, 1.3], {xt:[0, 5, 10], yt:[0, 0.5, 1], xl:"t", yl:""});
+    areaFill(PL, g, 0, 10); curve(PL, fOne, 0, 10, "cf-f"); curve(PL, g, 0, 10, "cf-w");
+    var PR = Plot(R, 400, 250, {l:40, r:12, t:28, b:44}, [0, 5], [0, 4.6], {xt:[0, 1, 2, 3, 4, 5], yt:[0, 1, 2, 3, 4], xl:"s", yl:"面積"});
+    curve(PR, function(x){ return 1/x; }, 0.25, 5, "cf-g", 160);
+    [[0.5, 2, "2"], [1, 1, "1"], [2, 0.5, "0.5"]].forEach(function(q){ dotAt(PR, q[0], q[1], "var(--c-int)", 4.2); });
+    E("circle", {cx:PR.X(s), cy:PR.Y(A), r:8, fill:"none", stroke:"var(--ink)", "stroke-width":2}, R);
+    setText("fSOut", s.toFixed(2)); setText("fSv", s.toFixed(2)); setText("fAv", f2(A)); setText("fIv", f2(I));
+    setText("fDv", Math.abs(A - I) < 5e-7 ? "0.000" : (A - I).toExponential(1).replace("-", "−"));
+    $("#fMsg").textContent = "s = " + s.toFixed(2) + " のとき、面積は " + f2(A) + "、1 / s は " + f2(I) + " です。";
+    mark(Math.abs(s - 0.5) < 1e-9 ? 0.5 : Math.abs(s - 1) < 1e-9 ? 1 : Math.abs(s - 2) < 1e-9 ? 2 : -1);
+  }
+  bind("fS", draw); draw();
+})();
+
+/* ============ 練習問題 ============ */
+(function(){
+  var M = function(s){ return '<i class="m">' + s + '</i>'; };
+  var EX = function(s){ return '<i class="m">e</i><sup>' + s + '</sup>'; };
+  var Q = [
+    {t:"choice", q:"ラプラス変換の定義の式の、3 つの部品とその役割の組み合わせとして、動画の内容に合うものはどれか。",
+     o:["f(t) は、時間がたつほど小さくなる重み。e の マイナス st 乗 は、時間とともに変わる量。積分の記号は、掛けたものの面積を測る。",
+        "f(t) は、掛けたものの面積を測る記号。e の マイナス st 乗 は、時間とともに変わる量。積分の記号は、重み。",
+        "f(t) は、時間とともに変わる量。e の マイナス st 乗 は、時間がたつほど小さくなる重み。積分の記号は、掛けたものの面積を 0 から無限大まで測る。",
+        "f(t) は、s の関数。e の マイナス st 乗 は、面積。積分の記号は、時間とともに変わる量。"], a:2,
+     e:"<p>3 つの部品は、<b>f(t)</b>（時間とともに変わる量）、<b>e<sup>−st</sup></b>（時間がたつほど小さくなる重み）、<b>積分の記号</b>（掛けたものの面積を、0 から無限大まで測る）です。色分けは、f(t) が水色、e<sup>−st</sup> が桃色、積分の記号と dt が黄色でした。図 A のボタンで、それぞれの役割を確かめられます。</p><p>f(t) は「時間の関数」で、「s の関数」になるのは、積分して面積を求めたあとの F(s) です。</p>"},
+    {t:"num", q:"s = 2 のとき、t = 1.5 での重み e の マイナス st 乗 の値を求めよ（電卓を使ってよい。小数第 4 位まで）。", unit:"",
+     ans:0.0498, tol:0.0005,
+     e:'<p>s = 2、t = 1.5 なので、s × t = 2 × 1.5 = 3 です。重みは</p><div class="eq">' + EX("−<i>st</i>") + ' = ' + EX("−3") + ' ≈ <b>0.0498</b></div><p>電卓で <i class="m">e</i><sup>x</sup> のキーに −3 を入れます（0.04979 …）。図 C で <i class="m">s</i> = 2、<i class="m">t</i> = 1.5 に合わせても、同じ値が読めます（図の <i class="m">t</i> の刻みは 0.05 なので、1.5 に合わせられます）。重みは 1 よりずっと小さく、先のほうほど小さく数えられることが分かります。</p>'},
+    {t:"choice", q:"t = 1 のとき、重み e の マイナス st 乗 が小さいのは、s = 1 と s = 3 のどちらか。", 
+     o:["s = 1 のほうが小さい", "s = 3 のほうが小さい", "どちらも同じ", "s では決まらない"], a:1,
+     e:"<p>s = 1 では " + EX("−1") + " ≈ 0.368、s = 3 では " + EX("−3") + " ≈ 0.050 です。<b>s が大きいほど、速く小さくなる</b>ので、s = 3 のほうが小さくなります。図 C で、s を 1 と 3 に合わせて t = 1 の重みを読み比べると確かめられます。</p>"},
+    {t:"choice", q:"s を 1 つの値に決めたとき、定義の式で「1 つの数」として決まるものはどれか。",
+     o:["時間 t", "f(t) のグラフ", "掛けたものを、0 から無限大まで測った面積", "e の マイナス st 乗 のグラフ"], a:2,
+     e:"<p>s を決めると、<b>掛けたものの面積が 1 つの数</b>として決まります。これが F(s) の値です。s を変えると面積も変わるので、F(s) は s の関数になります。t は、積分のなかで 0 から無限大まで使い切られるので、答えには残りません。f(t) のグラフは s では変わりません。重みのグラフは s で形が変わりますが、数ではなく曲線です。</p><p>時間の関数は小文字の f(t)、変換した結果は大文字の F(s) です。</p>"},
+    {t:"num", q:"f(t) がずっと 1 のとき、s = 4 での面積（F(4) の値）を求めよ。", unit:"",
+     ans:0.25, tol:0.001,
+     e:'<p>f(t) がずっと 1 のとき、面積は 1 / s です（動画で見せた結果で、s が正のときに成り立ちます）。s = 4 を入れて、</p><div class="eq">1 / <i>s</i> = 1 / 4 = <b>0.25</b></div><p>図 F で <i class="m">s</i> = 4 に合わせると、面積の読み値も 0.250 になります。動画の s = 0.5、1、2 での面積 2、1、0.5 より小さいのは、s が大きいほど面積が小さくなるからです。</p>'},
+    {t:"num", q:"f(t) がずっと 1 のとき、面積が 0.2 になるのは、s がいくつのときか。", unit:"",
+     ans:5, tol:0.01,
+     e:'<p>面積は 1 / <i class="m">s</i> なので、1 / <i class="m">s</i> = 0.2 です。両辺の逆数をとって、</p><div class="eq"><i>s</i> = 1 / 0.2 = <b>5</b></div><p>確かめ：s = 5 のとき、1 / 5 = 0.2。図 F で <i class="m">s</i> を 5 に合わせると、面積の読み値も 0.200 になります。</p>'},
+    {t:"choice", q:"動画では、f(t) がずっと 1 のとき、面積は s 分の 1 になる、「ただし、s が正のときです」と言っていた。s が 0 以下のときについて、正しいものはどれか。",
+     o:["s が正でなくても、面積は 1 / s で求められる", "重みが小さくならず、掛けたものがいつまでも残るので、面積は決まらない（限りなく大きくなる）", "面積はちょうど 0 になる", "面積は 1 になる"], a:1,
+     e:"<p>s が 0 以下だと、重み e<sup>−st</sup> は<b>小さくならず</b>（s = 0 なら、ずっと 1。負なら、時間とともに大きくなる）、f(t) = 1 に掛けたものも小さくなりません。0 から無限大まで測ると、面積は限りなく大きくなり、1 つの数としては決まりません。</p><p>だから、「面積は 1 / s」と言えるのは、重みが時間とともに小さくなる s が正のときだけです。s がいつも正の数とは限らないことは、あとの回で話します。</p>"}
+  ];
+  var area = $("#quizArea"), N = Q.length;
+  var res = new Array(N);      /* true / false / undefined */
+  var boxes = [];
+
+  /* 数値の読み取り: 全角→半角、カンマを小数点に、前後の空白・単位を許す */
+  function parseNum(s){
+    s = String(s).normalize("NFKC").replace(/[−‐-―ー－]/g, "-").trim();
+    if (!s) return null;
+    s = s.replace(/[\s　]/g, "");
+    if (s.indexOf(".") < 0) s = s.replace(/[,、]/g, "."); else s = s.replace(/[,、]/g, "");
+    var m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))(?:[^\d.\-+/][\s\S]*)?$/);
+    if (!m) return NaN;
+    return parseFloat(m[1]);
+  }
+  window.__parseNum = parseNum;
+
+  function updateScore(){
+    var ok = 0, judged = 0;
+    res.forEach(function(r){ if (r !== undefined){ judged++; if (r) ok++; } });
+    $("#quizScore").textContent = N + " 問中 " + ok + " 問正解" + (judged < N ? "（判定ずみ " + judged + " 問）" : "") + (judged === N && ok < N ? "。間違えた問題は、該当する節の図に戻って確かめましょう。" : "") + (ok === N ? "。全問正解です。" : "");
+  }
+  function setVerdict(i, kind, msg){
+    var b = boxes[i];
+    var v = $(".verdict", b.box); v.className = "verdict " + kind; v.textContent = msg;
+    b.box.classList.toggle("is-ok", kind === "ok"); b.box.classList.toggle("is-ng", kind === "ng");
+  }
+  Q.forEach(function(item, i){
+    var box = document.createElement("div"); box.className = "q"; box.setAttribute("data-q", String(i+1));
+    var h = document.createElement("p"); h.className = "qt";
+    h.innerHTML = '<span class="qn">Q' + (i+1) + '</span>'; h.appendChild(document.createTextNode(item.q)); box.appendChild(h);
+    if (item.svg){ var w = document.createElement("div"); w.innerHTML = q7svg(); box.appendChild(w.firstChild); }
+    var labels = ["(a) ", "(b) ", "(c) ", "(d) "];
+    if (item.t === "choice"){
+      item.o.forEach(function(opt, j){
+        var l = document.createElement("label"); l.className = "opt";
+        var r = document.createElement("input"); r.type = "radio"; r.name = "q" + i; r.value = String(j);
+        l.appendChild(r); var sp = document.createElement("span"); sp.textContent = (item.o.length === 3 ? ["① ", "② ", "③ "][j] : labels[j]) + opt; l.appendChild(sp);
+        r.addEventListener("change", function(){ $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); }); });
+        box.appendChild(l);
+      });
+    } else {
+      var nr = document.createElement("div"); nr.className = "numrow";
+      var inp = document.createElement("input"); inp.type = "text"; inp.className = "qin"; inp.setAttribute("inputmode", "decimal"); inp.setAttribute("autocomplete", "off"); inp.setAttribute("aria-label", "Q" + (i+1) + " の答え");
+      nr.appendChild(inp);
+      if (item.unit){ var u = document.createElement("span"); u.textContent = item.unit; nr.appendChild(u); }
+      box.appendChild(nr);
+    }
+    var jr = document.createElement("div"); jr.className = "judgerow";
+    var jb = document.createElement("button"); jb.type = "button"; jb.className = "btn pri judge"; jb.textContent = "判定";
+    var vd = document.createElement("span"); vd.className = "verdict"; vd.setAttribute("aria-live", "polite");
+    jr.appendChild(jb); jr.appendChild(vd); box.appendChild(jr);
+    var det = document.createElement("details"); det.className = "sol";
+    var sm = document.createElement("summary"); sm.textContent = "解説を見る"; det.appendChild(sm);
+    var an = document.createElement("div"); an.className = "ans"; an.innerHTML = '<p><b>' + (item.t === "choice" ? "正解：" + (item.o.length === 3 ? ["①", "②", "③"][item.a] : labels[item.a].trim()) : "正解：" + item.ans + (item.unit ? " " + item.unit : "")) + '</b></p>' + (item.e.charAt(0) === "<" ? item.e : "<p>" + item.e + "</p>"); det.appendChild(an);
+    box.appendChild(det);
+    area.appendChild(box); boxes[i] = {box:box, item:item};
+    jb.addEventListener("click", function(){
+      if (item.t === "choice"){
+        var chk = $("input:checked", box);
+        if (!chk){ setVerdict(i, "warn", "選択肢を選んでください。"); res[i] = undefined; updateScore(); return; }
+        var j = parseInt(chk.value, 10), ok = j === item.a;
+        $$("label.opt", box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+        chk.parentNode.classList.add(ok ? "correct" : "wrong");
+        res[i] = ok; setVerdict(i, ok ? "ok" : "ng", ok ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      } else {
+        var v = parseNum($(".qin", box).value);
+        if (v === null){ setVerdict(i, "warn", "答えを入力してください。"); res[i] = undefined; updateScore(); return; }
+        if (isNaN(v)){ setVerdict(i, "warn", "数として読み取れませんでした。数字だけ（小数点は . か ,）で入力してください。"); res[i] = undefined; updateScore(); return; }
+        var ok2 = Math.abs(v - item.ans) <= item.tol + 1e-9;
+        res[i] = ok2; setVerdict(i, ok2 ? "ok" : "ng", ok2 ? "正解です。" : "不正解です。もう一度考えるか、解説を見ましょう。");
+      }
+      updateScore();
+    });
+    var qin = $(".qin", box);
+    if (qin) qin.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); jb.click(); } });
+  });
+  $("#quizClear").addEventListener("click", function(){
+    boxes.forEach(function(b, i){
+      res[i] = undefined; $$("input", b.box).forEach(function(x){ if (x.type === "radio") x.checked = false; else x.value = ""; });
+      $$("label.opt", b.box).forEach(function(x){ x.classList.remove("correct", "wrong"); });
+      setVerdict(i, "", ""); b.box.classList.remove("is-ok", "is-ng"); $("details.sol", b.box).open = false;
+    });
+    updateScore();
+  });
+  updateScore();
+})();
+})();
+</script>
+<script>
+(function(){
+  // Unlock when the release time arrives while the page is open
+  // 開いたまま公開時刻になったら解除する
+  var d = window.__releaseAt - Date.now();
+  if (d > 0 && d < 2147483647) setTimeout(function(){
+    document.documentElement.classList.remove("prerelease");
+    if (window.__showVideo) window.__showVideo();
+  }, d + 1000);
+})();
+</script>
+</body>
+</html>
